@@ -13,9 +13,12 @@ export const queueSnippets = {
     print "Queue Underflow"
     return null
   value = queue[front]
-  front = front + 1
+  if front == rear:
+    front = -1, rear = -1
+  else:
+    front = front + 1
   return value`,
-  
+
     FRONT: `function peekFront():
   if front == -1 or front > rear:
     return null

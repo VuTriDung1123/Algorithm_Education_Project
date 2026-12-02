@@ -1,7 +1,20 @@
-import { ArrayNode, DSAnimationStep } from './types';
+import type { ArrayNode, DSAnimationStep } from './types';
 
-const generateId = () => Math.random().toString(36).substr(2, 9);
+export const STACK_MIN_VALUE = -9999;
+export const STACK_MAX_VALUE = 9999;
+
+const generateId = () => Math.random().toString(36).slice(2, 11);
 const START_ADDRESS = 0x2000;
+
+const cloneArray = (arr: ArrayNode[], resetState = false): ArrayNode[] =>
+    arr.map((node) => ({
+        ...node,
+        state: resetState ? 'DEFAULT' : node.state,
+        auxiliary: node.auxiliary ? { ...node.auxiliary } : undefined,
+    }));
+
+const isValidStackValue = (value: number): boolean =>
+    Number.isSafeInteger(value) && value >= STACK_MIN_VALUE && value <= STACK_MAX_VALUE;
 
 export const createEmptyStack = (capacity: number): ArrayNode[] => {
     return Array.from({ length: capacity }, (_, i) => ({
@@ -10,7 +23,7 @@ export const createEmptyStack = (capacity: number): ArrayNode[] => {
         value: null,
         address: `0x${(START_ADDRESS + i * 4).toString(16).toUpperCase()}`,
         state: 'DEFAULT',
-        isVisible: true
+        isVisible: true,
     }));
 };
 
@@ -20,66 +33,148 @@ export function* generateStackPush(
     top: number,
     capacity: number
 ): Generator<DSAnimationStep> {
-    let arr = JSON.parse(JSON.stringify(currentArray));
-    
-    if (top >= capacity - 1) {
-        yield { arrayState: arr, message: "Stack Overflow! Cannot push.", codeLine: 3 };
+    const arr = cloneArray(currentArray, true);
+
+    if (!isValidStackValue(value)) {
+        yield {
+            arrayState: cloneArray(arr),
+            message: `Invalid value! Enter an integer between ${STACK_MIN_VALUE} and ${STACK_MAX_VALUE}.`,
+            auxiliary: { top },
+        };
         return;
     }
 
-    yield { arrayState: arr, message: "Checking if stack is full...", codeLine: 2 };
-    
+    yield {
+        arrayState: cloneArray(arr),
+        message: "Checking if stack is full...",
+        codeLine: 2,
+        auxiliary: { top },
+    };
+
+    if (top >= capacity - 1) {
+        yield {
+            arrayState: cloneArray(arr),
+            message: "Stack Overflow! Cannot push.",
+            codeLine: 3,
+            auxiliary: { top },
+        };
+        return;
+    }
+
     const newTop = top + 1;
     arr[newTop].state = 'SELECTED';
-    yield { arrayState: JSON.parse(JSON.stringify(arr)), message: `Incrementing top pointer to ${newTop}.`, codeLine: 4 };
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Incrementing top pointer to ${newTop}.`,
+        codeLine: 5,
+        auxiliary: { top: newTop },
+    };
 
     arr[newTop].value = value;
     arr[newTop].state = 'ACCESS';
-    arr[newTop].id = generateId(); // Trigger animation
-    yield { arrayState: JSON.parse(JSON.stringify(arr)), message: `Inserted ${value} at top = ${newTop}.`, codeLine: 5 };
+    arr[newTop].id = `snode-${newTop}-${generateId()}`;
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Inserted ${value} at top = ${newTop}.`,
+        codeLine: 6,
+        auxiliary: { top: newTop },
+    };
 
     arr[newTop].state = 'DEFAULT';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Pushed ${value} onto stack (top = ${newTop}).`,
+        auxiliary: { top: newTop },
+    };
 }
 
 export function* generateStackPop(
     currentArray: ArrayNode[],
     top: number
 ): Generator<DSAnimationStep> {
-    let arr = JSON.parse(JSON.stringify(currentArray));
-    
-    if (top === -1) {
-        yield { arrayState: arr, message: "Stack Underflow! Cannot pop.", codeLine: 3 };
+    const arr = cloneArray(currentArray, true);
+
+    yield {
+        arrayState: cloneArray(arr),
+        message: "Checking if stack is empty...",
+        codeLine: 2,
+        auxiliary: { top },
+    };
+
+    if (top < 0 || top >= arr.length || arr[top].value === null) {
+        yield {
+            arrayState: cloneArray(arr),
+            message: "Stack Underflow! Cannot pop.",
+            codeLine: 3,
+            auxiliary: { top: -1 },
+        };
         return;
     }
 
-    yield { arrayState: arr, message: "Checking if stack is empty...", codeLine: 2 };
-
+    const poppedValue = arr[top].value;
     arr[top].state = 'SELECTED';
-    yield { arrayState: JSON.parse(JSON.stringify(arr)), message: `Accessing value at top = ${top}: ${arr[top].value}.`, codeLine: 4 };
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Accessing value at top = ${top}: ${poppedValue}.`,
+        codeLine: 5,
+        auxiliary: { top },
+    };
 
+    const newTop = top - 1;
     arr[top].state = 'DELETED';
-    yield { arrayState: JSON.parse(JSON.stringify(arr)), message: `Popping value ${arr[top].value}...`, codeLine: 5 };
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Popping value ${poppedValue} and decrementing top to ${newTop}...`,
+        codeLine: 6,
+        auxiliary: { top: newTop },
+    };
 
     arr[top].value = null;
     arr[top].state = 'DEFAULT';
-    yield { arrayState: arr, message: `Decremented top to ${top - 1}.`, codeLine: 6 };
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Popped ${poppedValue}. Top is now ${newTop}.`,
+        codeLine: 7,
+        auxiliary: { top: newTop },
+    };
 }
 
 export function* generateStackPeek(
     currentArray: ArrayNode[],
     top: number
 ): Generator<DSAnimationStep> {
-    let arr = JSON.parse(JSON.stringify(currentArray));
+    const arr = cloneArray(currentArray, true);
 
-    if (top === -1) {
-        yield { arrayState: arr, message: "Stack is empty. Nothing to peek.", codeLine: 3 };
+    yield {
+        arrayState: cloneArray(arr),
+        message: "Checking if stack is empty...",
+        codeLine: 2,
+        auxiliary: { top },
+    };
+
+    if (top < 0 || top >= arr.length || arr[top].value === null) {
+        yield {
+            arrayState: cloneArray(arr),
+            message: "Stack is empty. Nothing to peek.",
+            codeLine: 3,
+            auxiliary: { top: -1 },
+        };
         return;
     }
 
-    yield { arrayState: arr, message: "Checking if stack is empty...", codeLine: 2 };
-
+    const topValue = arr[top].value;
     arr[top].state = 'FOUND';
-    yield { arrayState: JSON.parse(JSON.stringify(arr)), message: `Top element is ${arr[top].value}.`, codeLine: 4 };
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Top element is ${topValue} at index ${top}.`,
+        codeLine: 4,
+        auxiliary: { top },
+    };
 
     arr[top].state = 'DEFAULT';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Peek complete: top element is ${topValue} (index ${top}).`,
+        auxiliary: { top },
+    };
 }

@@ -1,34 +1,39 @@
 export const hashSetSnippets = {
-    INSERT: `function insert(key, value):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty and table[index].key != key:
-    index = (index + 1) % MAX
-    if index == original_index:
-      print "Hash Table Full"
-      return
-  table[index] = (key, value)`,
-
-    SEARCH: `function search(key):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty:
-    if table[index].key == key:
-      return table[index].value
-    index = (index + 1) % MAX
-    if index == original_index:
+  ADD: `function add(val):
+  index = ((val % MAX) + MAX) % MAX
+  firstTombstone = -1
+  for step = 0 to MAX - 1:
+    if set[index] is EMPTY:
       break
-  return null`,
-  
-    DELETE: `function delete(key):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty:
-    if table[index].key == key:
-      table[index].state = DELETED
+    if set[index] is TOMBSTONE:
+      if firstTombstone == -1: firstTombstone = index
+    else if set[index] == val:
+      return false // Duplicate ignored
+    index = (index + 1) % MAX
+  target = firstTombstone != -1 ? firstTombstone : index
+  if set[target] is OCCUPIED:
+    return "Hash Set Full"
+  set[target] = val
+  return true`,
+
+  CONTAINS: `function contains(val):
+  index = ((val % MAX) + MAX) % MAX
+  for step = 0 to MAX - 1:
+    if set[index] is EMPTY:
+      break
+    if set[index] is not TOMBSTONE and set[index] == val:
       return true
     index = (index + 1) % MAX
-    if index == original_index:
+  return false`,
+
+  REMOVE: `function remove(val):
+  index = ((val % MAX) + MAX) % MAX
+  for step = 0 to MAX - 1:
+    if set[index] is EMPTY:
       break
-  return false`
+    if set[index] is not TOMBSTONE and set[index] == val:
+      set[index] = TOMBSTONE
+      return true
+    index = (index + 1) % MAX
+  return false`,
 };

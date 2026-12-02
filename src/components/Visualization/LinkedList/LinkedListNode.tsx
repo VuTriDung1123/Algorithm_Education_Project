@@ -11,27 +11,34 @@ interface LinkedListNodeProps {
 
 export default function LinkedListNode({ node, isHead }: LinkedListNodeProps) {
   const { value, address, state, auxiliary } = node;
-  
-  // Lấy địa chỉ Next từ biến auxiliary (do logic tính toán) hoặc mặc định là NULL
-  // Đây là điểm mấu chốt để visual thấy được sự thay đổi pointer
-  const nextAddr = (auxiliary as any)?.next || 'NULL';
 
-  // Màu sắc
+  const nextAddr = auxiliary?.next ?? 'NULL';
+
   let bgMain = "bg-slate-800";
+  let textMain = "text-white";
   let bgNext = "bg-slate-700";
   let border = "border-slate-600";
   let arrowColor = "text-slate-500";
-  
-  if (state === 'ACCESS') { bgMain = "bg-green-600"; border = "border-green-400"; }
-  if (state === 'SELECTED') { bgMain = "bg-yellow-600"; border = "border-yellow-400"; }
-  // SHIFTING ở Linked List nghĩa là đang thao tác nối dây (Pointer Manipulation)
-  if (state === 'SHIFTING') { 
-      bgMain = "bg-slate-800"; 
-      bgNext = "bg-purple-600"; // Highlight phần Next Pointer
-      border = "border-purple-400"; 
-      arrowColor = "text-purple-400"; // Mũi tên cũng đổi màu
+
+  if (state === 'ACCESS') {
+    bgMain = "bg-green-600";
+    border = "border-green-400";
+  } else if (state === 'SELECTED') {
+    bgMain = "bg-yellow-600";
+    border = "border-yellow-400";
+  } else if (state === 'FOUND') {
+    bgMain = "bg-blue-600/30";
+    border = "border-blue-400";
+    textMain = "text-blue-200";
+  } else if (state === 'SHIFTING') {
+    bgMain = "bg-slate-800";
+    bgNext = "bg-purple-600";
+    border = "border-purple-400";
+    arrowColor = "text-purple-400";
+  } else if (state === 'DELETED') {
+    bgMain = "bg-red-600";
+    border = "border-red-400";
   }
-  if (state === 'DELETED') { bgMain = "bg-red-600"; border = "border-red-400"; }
 
   return (
     <div className="flex items-center gap-1 group">
@@ -43,28 +50,28 @@ export default function LinkedListNode({ node, isHead }: LinkedListNodeProps) {
                 HEAD
             </motion.span>
         )}
-        
+
         {/* Address Label (Top) */}
         <span className="text-[9px] font-mono text-slate-500 mb-1">{address}</span>
 
         {/* THE NODE BOX */}
-        <motion.div 
+        <motion.div
             layout
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             className={`flex items-center rounded-lg border-2 overflow-hidden shadow-lg ${border}`}
         >
             {/* DATA PART */}
-            <div className={`w-14 h-14 flex items-center justify-center font-bold text-xl text-white ${bgMain}`}>
+            <div className={`w-14 h-14 flex items-center justify-center font-bold text-xl ${bgMain} ${textMain}`}>
                 {value}
             </div>
-            
-            {/* POINTER PART (Hiển thị Next Address) */}
+
+            {/* POINTER PART */}
             <div className={`w-16 h-14 flex flex-col items-center justify-center border-l border-slate-900/50 transition-colors duration-300 ${bgNext}`}>
                 <span className="text-[7px] text-slate-300 font-mono uppercase mb-0.5 opacity-70">Next Ptr</span>
                 <span className="text-[10px] font-mono font-bold text-white tracking-tight">{nextAddr}</span>
             </div>
         </motion.div>
-        
+
         {/* Index Label (Bottom) */}
         <span className="mt-1 text-[9px] text-slate-600 font-mono">{node.index}</span>
       </div>

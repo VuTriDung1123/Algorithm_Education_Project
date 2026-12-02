@@ -3,13 +3,14 @@
 import { useState, useEffect, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { 
-  ArrowLeft, BookOpen, X, Code2, Link as LinkIcon, 
+  ArrowLeft, BookOpen, X, Code2,
   Trash2, Search as SearchIcon, Activity, Zap, ArrowRightLeft
 } from "lucide-react";
 import Link from "next/link";
 import { DSAnimationStep, ArrayNode } from "@/lib/data-structures/types"; 
 import { doublyLinkedListSnippets } from "@/lib/data-structures/doublyLinkedListCode";
 import { 
+    MAX_DLL_SIZE,
     initDoublyLinkedList,
     generateDLLSearch, 
     generateDLLInsertHead, 
@@ -19,12 +20,35 @@ import {
 } from "@/lib/data-structures/doublyLinkedListLogic";
 import DoublyLinkedListNode from "@/components/Visualization/DoublyLinkedList/DoublyLinkedListNode";
 
+const MIN_VALUE = -9999;
+const MAX_VALUE = 9999;
+
+type DLLTab = 'SEARCH' | 'INSERT' | 'DELETE';
+
+const parseStrictInt = (raw: string): number | null => {
+  const trimmed = raw.trim();
+  if (!/^-?\d+$/.test(trimmed)) return null;
+  const num = Number(trimmed);
+  return Number.isSafeInteger(num) ? num : null;
+};
+
+const getCodeForTab = (tab: DLLTab): string => {
+  switch (tab) {
+    case 'INSERT':
+      return doublyLinkedListSnippets.INSERT_TAIL;
+    case 'SEARCH':
+      return doublyLinkedListSnippets.SEARCH;
+    case 'DELETE':
+      return doublyLinkedListSnippets.DELETE_INDEX;
+  }
+};
+
 // --- THEORY CONTENT ---
 const DoublyLinkedListTheory = () => (
   <div className="space-y-6 text-slate-300 leading-relaxed text-sm md:text-base">
     <section>
         <h3 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-            <ArrowRightLeft size={20} className="text-purple-400"/> 1. Danh sách liên kết đôi (Doubly Linked List)
+            <ArrowRightLeft size={20} className="text-purple-400" /> 1. Danh sách liên kết đôi (Doubly Linked List)
         </h3>
         <p className="mb-2">
             Mở rộng từ danh sách liên kết đơn, mỗi nút (Node) trong danh sách liên kết đôi chứa 3 thành phần:
@@ -38,9 +62,9 @@ const DoublyLinkedListTheory = () => (
     <div className="w-full h-px bg-slate-700/50 my-4"></div>
     <section>
         <h3 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
-            <Zap size={20} className="text-yellow-400"/> 2. Ưu điểm & Độ phức tạp
+            <Zap size={20} className="text-yellow-400" /> 2. Ưu điểm &amp; Độ phức tạp
         </h3>
-        <p className="mb-4 text-sm text-slate-400">Có thể duyệt theo cả 2 chiều. Xóa một nút dễ dàng hơn nếu đã biết địa chỉ của nó vì không cần duyệt lại từ đầu để tìm nút `Prev`.</p>
+        <p className="mb-4 text-sm text-slate-400">Có thể duyệt theo cả 2 chiều. Xóa một nút dễ dàng hơn nếu đã biết địa chỉ của nó vì không cần duyệt lại từ đầu để tìm nút <code>Prev</code>.</p>
         <div className="grid grid-cols-2 gap-4 text-sm">
             <div className="bg-slate-950 p-3 rounded border border-slate-800">
                 <span className="block text-slate-500 text-xs font-bold uppercase">Search</span>
@@ -79,11 +103,11 @@ function DoublyLinkedListVisualizer() {
   const [timeline, setTimeline] = useState<DSAnimationStep[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [activeTab, setActiveTab] = useState<'SEARCH'|'INSERT'|'DELETE'>('INSERT');
+  const [activeTab, setActiveTab] = useState<DLLTab>('INSERT');
   const [activeCode, setActiveCode] = useState(doublyLinkedListSnippets.INSERT_TAIL);
   const [isTheoryOpen, setIsTheoryOpen] = useState(false);
-  const [valInput, setValInput] = useState(88);
-  const [idxInput, setIdxInput] = useState(0);
+  const [valInput, setValInput] = useState("88");
+  const [idxInput, setIdxInput] = useState("0");
 
   useEffect(() => {
       const initTimer = setTimeout(() => {
@@ -102,14 +126,21 @@ function DoublyLinkedListVisualizer() {
       setIsAnimating(true);
   };
 
+  const handleTabChange = (tab: DLLTab) => {
+      setActiveTab(tab);
+      if (!isAnimating) {
+          setActiveCode(getCodeForTab(tab));
+      }
+  };
+
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout>;
     if (isAnimating && currentStep < timeline.length - 1) {
-        timer = setTimeout(() => setCurrentStep(p => p + 1), 1000); 
+        timer = setTimeout(() => setCurrentStep((p) => p + 1), 1000);
     } else if (isAnimating && currentStep === timeline.length - 1) {
         const timeoutId = setTimeout(() => {
             setIsAnimating(false);
-            setNodes(timeline[timeline.length - 1].arrayState); 
+            setNodes(timeline[timeline.length - 1].arrayState);
         }, 1000);
         return () => clearTimeout(timeoutId);
     }
@@ -117,38 +148,93 @@ function DoublyLinkedListVisualizer() {
   }, [isAnimating, currentStep, timeline]);
 
   const currentNodes = isAnimating && timeline.length > 0 ? timeline[currentStep].arrayState : nodes;
-  const currentMessage = isAnimating && timeline.length > 0 ? timeline[currentStep].message : "Ready. Head is at index 0.";
+  const currentMessage =
+    timeline.length > 0
+      ? (timeline[currentStep]?.message ?? "Ready. Head is at index 0.")
+      : "Ready. Head is at index 0.";
+  const displayedCode = (isAnimating && timeline[currentStep]?.auxiliary?.code) || activeCode;
 
-  const handleSearch = () => { setActiveCode(doublyLinkedListSnippets.SEARCH); runAnimation(generateDLLSearch(nodes, valInput)); };
-  const handleInsertHead = () => { setActiveCode(doublyLinkedListSnippets.INSERT_HEAD); runAnimation(generateDLLInsertHead(nodes, valInput)); };
-  const handleInsertTail = () => { setActiveCode(doublyLinkedListSnippets.INSERT_TAIL); runAnimation(generateDLLInsertTail(nodes, valInput)); };
+  // --- VALIDATION ---
+  const parseValueInput = (): number | null => {
+      const val = parseStrictInt(valInput);
+      if (val === null || val < MIN_VALUE || val > MAX_VALUE) {
+          alert(`Please enter an integer value between ${MIN_VALUE} and ${MAX_VALUE}.`);
+          return null;
+      }
+      return val;
+  };
+
+  // --- HANDLERS ---
+  const handleSearch = () => {
+      const val = parseValueInput();
+      if (val === null) return;
+      setActiveCode(doublyLinkedListSnippets.SEARCH);
+      runAnimation(generateDLLSearch(nodes, val));
+  };
+
+  const handleInsertHead = () => {
+      if (nodes.length >= MAX_DLL_SIZE) return alert(`List size limit reached (max ${MAX_DLL_SIZE} nodes)!`);
+      const val = parseValueInput();
+      if (val === null) return;
+      setActiveCode(doublyLinkedListSnippets.INSERT_HEAD);
+      runAnimation(generateDLLInsertHead(nodes, val));
+  };
+
+  const handleInsertTail = () => {
+      if (nodes.length >= MAX_DLL_SIZE) return alert(`List size limit reached (max ${MAX_DLL_SIZE} nodes)!`);
+      const val = parseValueInput();
+      if (val === null) return;
+      setActiveCode(doublyLinkedListSnippets.INSERT_TAIL);
+      runAnimation(generateDLLInsertTail(nodes, val));
+  };
+
   const handleInsertIndex = () => {
-      if (idxInput < 0 || idxInput > nodes.length) return alert("Invalid Index");
-      setActiveCode(doublyLinkedListSnippets.INSERT_INDEX);
-      runAnimation(generateDLLInsertIndex(nodes, idxInput, valInput));
+      if (nodes.length >= MAX_DLL_SIZE) return alert(`List size limit reached (max ${MAX_DLL_SIZE} nodes)!`);
+      const idx = parseStrictInt(idxInput);
+      if (idx === null || idx < 0 || idx > nodes.length) {
+          return alert(`Invalid Index! Enter an integer between 0 and ${nodes.length}.`);
+      }
+      const val = parseValueInput();
+      if (val === null) return;
+
+      if (idx === 0) setActiveCode(doublyLinkedListSnippets.INSERT_HEAD);
+      else if (idx === nodes.length) setActiveCode(doublyLinkedListSnippets.INSERT_TAIL);
+      else setActiveCode(doublyLinkedListSnippets.INSERT_INDEX);
+
+      runAnimation(generateDLLInsertIndex(nodes, idx, val));
   };
+
   const handleDeleteIndex = () => {
-      if (idxInput < 0 || idxInput >= nodes.length) return alert("Invalid Index");
-      if (idxInput === 0) setActiveCode(doublyLinkedListSnippets.DELETE_HEAD);
-      else if (idxInput === nodes.length - 1) setActiveCode(doublyLinkedListSnippets.DELETE_TAIL);
+      if (nodes.length === 0) return alert("List is empty!");
+      const idx = parseStrictInt(idxInput);
+      if (idx === null || idx < 0 || idx >= nodes.length) {
+          return alert(`Invalid Index! Enter an integer between 0 and ${nodes.length - 1}.`);
+      }
+      if (idx === 0) setActiveCode(doublyLinkedListSnippets.DELETE_HEAD);
+      else if (idx === nodes.length - 1) setActiveCode(doublyLinkedListSnippets.DELETE_TAIL);
       else setActiveCode(doublyLinkedListSnippets.DELETE_INDEX);
-      runAnimation(generateDLLDeleteIndex(nodes, idxInput));
+
+      runAnimation(generateDLLDeleteIndex(nodes, idx));
   };
+
+  // Explicit Tailwind button classes (Tailwind v4 safe, no <style jsx> @apply)
+  const btnPrimary = "px-4 py-2 rounded font-bold text-white transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none";
+  const btnSecondary = "px-4 py-2 bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 rounded font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none";
 
   if (!isMounted) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-500 font-mono">Initializing Memory Addresses...</div>;
 
   return (
     <main className="flex min-h-screen flex-col items-center bg-slate-950 text-white p-4 md:p-8 relative font-sans">
-      
+
       <AnimatePresence>
         {isTheoryOpen && (
-            <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm" onClick={()=>setIsTheoryOpen(false)}>
-                <motion.div initial={{scale:0.9, opacity:0}} animate={{scale:1, opacity:1}} exit={{scale:0.9, opacity:0}} className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden" onClick={(e)=>e.stopPropagation()}>
+            <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm" onClick={() => setIsTheoryOpen(false)}>
+                <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
                     <div className="flex justify-between items-center p-6 border-b border-slate-800 bg-slate-950">
                         <h2 className="text-2xl font-bold text-white flex items-center gap-2"><BookOpen className="text-purple-400" /> Theory</h2>
-                        <button onClick={()=>setIsTheoryOpen(false)}><X size={24} className="text-slate-400 hover:text-white"/></button>
+                        <button onClick={() => setIsTheoryOpen(false)}><X size={24} className="text-slate-400 hover:text-white" /></button>
                     </div>
-                    <div className="p-6 overflow-y-auto custom-scrollbar"><DoublyLinkedListTheory/></div>
+                    <div className="p-6 overflow-y-auto custom-scrollbar"><DoublyLinkedListTheory /></div>
                 </motion.div>
             </motion.div>
         )}
@@ -156,7 +242,7 @@ function DoublyLinkedListVisualizer() {
 
       <div className="w-full max-w-7xl mb-6 flex justify-between items-center">
         <Link href="/" className="flex items-center text-slate-400 hover:text-white gap-2"><ArrowLeft size={20} /> Dashboard</Link>
-        <button onClick={() => setIsTheoryOpen(true)} className="p-2 bg-slate-800 rounded-full text-purple-400 hover:text-white"><BookOpen size={20}/></button>
+        <button onClick={() => setIsTheoryOpen(true)} className="p-2 bg-slate-800 rounded-full text-purple-400 hover:text-white"><BookOpen size={20} /></button>
       </div>
 
       <h1 className="text-3xl font-extrabold mb-8 bg-linear-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">Doubly Linked List</h1>
@@ -165,17 +251,18 @@ function DoublyLinkedListVisualizer() {
         <div className="lg:col-span-2 flex flex-col gap-6">
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 relative overflow-hidden min-h-87.5 shadow-xl flex flex-col justify-center">
                 <div className="absolute top-4 left-4 flex gap-4 text-xs font-mono text-slate-500 uppercase tracking-widest">
-                    <span>Size: <strong className="text-purple-400">{currentNodes.length}</strong></span>
+                    <span>Size: <strong className="text-purple-400">{currentNodes.length}</strong> / {MAX_DLL_SIZE}</span>
                 </div>
                 <div className="w-full overflow-x-auto custom-scrollbar pb-8 pt-4">
                     <div className="flex items-start min-w-max px-4">
                         <AnimatePresence mode="popLayout">
                             {currentNodes.map((node: ArrayNode, i: number) => (
-                                <motion.div 
-                                    layout key={node.id} 
-                                    initial={{opacity: 0, scale: 0.5, y: -20}} 
-                                    animate={{opacity: 1, scale: 1, y: 0}} 
-                                    exit={{opacity: 0, scale: 0.5, y: 20}}
+                                <motion.div
+                                    layout
+                                    key={node.id}
+                                    initial={{ opacity: 0, scale: 0.5, y: -20 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.5, y: 20 }}
                                 >
                                     <DoublyLinkedListNode node={node} isHead={i === 0} isTail={i === currentNodes.length - 1} />
                                 </motion.div>
@@ -193,31 +280,43 @@ function DoublyLinkedListVisualizer() {
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
                 <div className="flex bg-slate-950/50 border-b border-slate-800">
-                    <TabBtn name="Insert" isActive={activeTab === 'INSERT'} onClick={() => setActiveTab('INSERT')} />
-                    <TabBtn name="Search" isActive={activeTab === 'SEARCH'} onClick={() => setActiveTab('SEARCH')} />
-                    <TabBtn name="Delete" isActive={activeTab === 'DELETE'} onClick={() => setActiveTab('DELETE')} />
+                    <TabBtn name="Insert" isActive={activeTab === 'INSERT'} onClick={() => handleTabChange('INSERT')} />
+                    <TabBtn name="Search" isActive={activeTab === 'SEARCH'} onClick={() => handleTabChange('SEARCH')} />
+                    <TabBtn name="Delete" isActive={activeTab === 'DELETE'} onClick={() => handleTabChange('DELETE')} />
                 </div>
                 <div className="p-6 bg-slate-900/50 flex flex-wrap items-center gap-4 min-h-25">
                     {activeTab === 'INSERT' && (
                         <>
-                            <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800"><span className="text-xs font-bold text-slate-500 uppercase">Val</span><input type="number" value={valInput} onChange={(e) => setValInput(Number(e.target.value))} className="w-12 bg-transparent text-white text-center focus:outline-none font-mono" /></div>
-                            <button onClick={handleInsertHead} disabled={isAnimating} className="btn-secondary hover:border-purple-500">Head</button>
-                            <button onClick={handleInsertTail} disabled={isAnimating} className="btn-secondary hover:border-purple-500">Tail</button>
+                            <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800">
+                                <span className="text-xs font-bold text-slate-500 uppercase">Val</span>
+                                <input type="number" step={1} min={MIN_VALUE} max={MAX_VALUE} value={valInput} onChange={(e) => setValInput(e.target.value)} className="w-14 bg-transparent text-white text-center focus:outline-none font-mono" />
+                            </div>
+                            <button onClick={handleInsertHead} disabled={isAnimating} className={`${btnSecondary} hover:border-purple-500`}>Head</button>
+                            <button onClick={handleInsertTail} disabled={isAnimating} className={`${btnSecondary} hover:border-purple-500`}>Tail</button>
                             <div className="h-8 w-px bg-slate-700 mx-2 hidden md:block"></div>
-                            <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800"><span className="text-xs font-bold text-slate-500 uppercase">Idx</span><input type="number" value={idxInput} onChange={(e) => setIdxInput(Number(e.target.value))} className="w-10 bg-transparent text-white text-center focus:outline-none font-mono" /></div>
-                            <button onClick={handleInsertIndex} disabled={isAnimating} className="btn-primary bg-purple-600 hover:bg-purple-500">Insert(i)</button>
+                            <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800">
+                                <span className="text-xs font-bold text-slate-500 uppercase">Idx</span>
+                                <input type="number" step={1} value={idxInput} onChange={(e) => setIdxInput(e.target.value)} className="w-12 bg-transparent text-white text-center focus:outline-none font-mono" />
+                            </div>
+                            <button onClick={handleInsertIndex} disabled={isAnimating} className={`${btnPrimary} bg-purple-600 hover:bg-purple-500`}>Insert(i)</button>
                         </>
                     )}
                     {activeTab === 'DELETE' && (
                         <>
-                             <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800"><span className="text-xs font-bold text-slate-500 uppercase">Idx</span><input type="number" value={idxInput} onChange={(e) => setIdxInput(Number(e.target.value))} className="w-10 bg-transparent text-white text-center focus:outline-none font-mono" /></div>
-                            <button onClick={handleDeleteIndex} disabled={isAnimating} className="btn-primary bg-red-600 hover:bg-red-500 flex items-center gap-2"><Trash2 size={16}/> Remove(i)</button>
+                             <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800">
+                                <span className="text-xs font-bold text-slate-500 uppercase">Idx</span>
+                                <input type="number" step={1} value={idxInput} onChange={(e) => setIdxInput(e.target.value)} className="w-12 bg-transparent text-white text-center focus:outline-none font-mono" />
+                            </div>
+                            <button onClick={handleDeleteIndex} disabled={isAnimating} className={`${btnPrimary} bg-red-600 hover:bg-red-500 flex items-center gap-2`}><Trash2 size={16} /> Remove(i)</button>
                         </>
                     )}
                     {activeTab === 'SEARCH' && (
                         <>
-                            <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800"><span className="text-xs font-bold text-slate-500 uppercase">Val</span><input type="number" value={valInput} onChange={(e) => setValInput(Number(e.target.value))} className="w-12 bg-transparent text-white text-center focus:outline-none font-mono" /></div>
-                            <button onClick={handleSearch} disabled={isAnimating} className="btn-primary bg-yellow-600 hover:bg-yellow-500 text-black flex items-center gap-2"><SearchIcon size={16}/> Find</button>
+                            <div className="flex items-center gap-2 p-2 bg-slate-950 rounded border border-slate-800">
+                                <span className="text-xs font-bold text-slate-500 uppercase">Val</span>
+                                <input type="number" step={1} min={MIN_VALUE} max={MAX_VALUE} value={valInput} onChange={(e) => setValInput(e.target.value)} className="w-14 bg-transparent text-white text-center focus:outline-none font-mono" />
+                            </div>
+                            <button onClick={handleSearch} disabled={isAnimating} className={`${btnPrimary} bg-yellow-600 hover:bg-yellow-500 text-black flex items-center gap-2`}><SearchIcon size={16} /> Find</button>
                         </>
                     )}
                 </div>
@@ -233,8 +332,8 @@ function DoublyLinkedListVisualizer() {
                 <div className="p-4 bg-[#1e1e1e] overflow-x-auto min-h-100">
                     <table className="w-full border-collapse font-mono text-xs md:text-sm">
                         <tbody>
-                            {activeCode.split('\n').map((line, i) => {
-                                const isActive = timeline[currentStep]?.codeLine === i + 1;
+                            {displayedCode.split('\n').map((line, i) => {
+                                const isActive = isAnimating && timeline[currentStep]?.codeLine === i + 1;
                                 return (
                                     <tr key={i} className={`${isActive ? 'bg-yellow-500/20' : ''} transition-colors duration-200`}>
                                         <td className="w-6 text-right pr-3 text-slate-600 border-r border-slate-700/50 select-none align-top">{i + 1}</td>
@@ -249,10 +348,6 @@ function DoublyLinkedListVisualizer() {
         </div>
 
       </div>
-      <style jsx>{`
-        .btn-primary { @apply px-4 py-2 rounded font-bold text-white transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none; }
-        .btn-secondary { @apply px-4 py-2 bg-slate-800 border border-slate-700 text-slate-200 rounded font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none; }
-      `}</style>
     </main>
   );
 }

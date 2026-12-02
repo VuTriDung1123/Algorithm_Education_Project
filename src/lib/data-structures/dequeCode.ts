@@ -4,8 +4,7 @@ export const dequeSnippets = {
     print "Deque Overflow"
     return
   if front == -1:
-    front = 0
-    rear = 0
+    front = 0, rear = 0
   else if front == 0:
     front = MAX - 1
   else:
@@ -17,8 +16,7 @@ export const dequeSnippets = {
     print "Deque Overflow"
     return
   if front == -1:
-    front = 0
-    rear = 0
+    front = 0, rear = 0
   else if rear == MAX - 1:
     rear = 0
   else:
@@ -31,22 +29,20 @@ export const dequeSnippets = {
     return null
   value = deque[front]
   if front == rear:
-    front = -1
-    rear = -1
+    front = -1, rear = -1
   else if front == MAX - 1:
     front = 0
   else:
     front = front + 1
   return value`,
-  
+
     DELETE_REAR: `function deleteRear():
   if isEmpty():
     print "Deque Underflow"
     return null
   value = deque[rear]
   if front == rear:
-    front = -1
-    rear = -1
+    front = -1, rear = -1
   else if rear == 0:
     rear = MAX - 1
   else:

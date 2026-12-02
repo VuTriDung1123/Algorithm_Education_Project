@@ -1,34 +1,39 @@
 export const hashTableSnippets = {
-    INSERT: `function insert(key, value):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty and table[index].key != key:
-    index = (index + 1) % MAX
-    if index == original_index:
-      print "Hash Table Full"
+  INSERT: `function insert(key, value):
+  index = ((key % MAX) + MAX) % MAX
+  firstTombstone = -1
+  for step = 0 to MAX - 1:
+    if table[index] is EMPTY:
+      break
+    if table[index] is TOMBSTONE:
+      if firstTombstone == -1: firstTombstone = index
+    else if table[index].key == key:
+      table[index].value = value
       return
-  table[index] = (key, value)`,
+    index = (index + 1) % MAX
+  target = firstTombstone != -1 ? firstTombstone : index
+  if table[target] is OCCUPIED:
+    return "Hash Table Full"
+  table[target] = (key, value)`,
 
-    SEARCH: `function search(key):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty:
-    if table[index].key == key:
+  SEARCH: `function search(key):
+  index = ((key % MAX) + MAX) % MAX
+  for step = 0 to MAX - 1:
+    if table[index] is EMPTY:
+      break
+    if table[index] is not TOMBSTONE and table[index].key == key:
       return table[index].value
     index = (index + 1) % MAX
-    if index == original_index:
-      break
   return null`,
-  
-    DELETE: `function delete(key):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty:
-    if table[index].key == key:
-      table[index].state = DELETED
+
+  DELETE: `function delete(key):
+  index = ((key % MAX) + MAX) % MAX
+  for step = 0 to MAX - 1:
+    if table[index] is EMPTY:
+      break
+    if table[index] is not TOMBSTONE and table[index].key == key:
+      table[index] = TOMBSTONE
       return true
     index = (index + 1) % MAX
-    if index == original_index:
-      break
-  return false`
+  return false`,
 };

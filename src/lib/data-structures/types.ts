@@ -1,30 +1,46 @@
 // src/lib/data-structures/types.ts
 
-export type MemoryState = 
-  | 'DEFAULT'   
-  | 'ACCESS'    
-  | 'SELECTED'  
-  | 'SHIFTING'  
-  | 'FOUND'     
-  | 'DELETED';  
+export type MemoryState =
+  | 'DEFAULT'
+  | 'ACCESS'
+  | 'SELECTED'
+  | 'SHIFTING'
+  | 'FOUND'
+  | 'DELETED';
 
-export interface ArrayNode {
-  id: string;       
-  index: number;    
-  value: number | null; 
-  address: string;  
-  state: MemoryState;
-  isVisible: boolean;
-  auxiliary?: any;
+export interface ArrayNodeAuxiliary {
+  key?: number | null;
+  isTombstone?: boolean;
+  next?: string | null;
+  prev?: string | null;
+  priority?: number;
+  seq?: number;
+  [key: string]: unknown;
 }
 
-export type ArrayOperation = 
-  | 'ACCESS' 
-  | 'INSERT' 
-  | 'DELETE' 
-  | 'SEARCH' 
+export interface ArrayNode {
+  id: string;
+  index: number;
+  value: number | null;
+  address: string;
+  state: MemoryState;
+  isVisible: boolean;
+  auxiliary?: ArrayNodeAuxiliary;
+}
+
+export type ArrayOperation =
+  | 'ACCESS'
+  | 'INSERT'
+  | 'DELETE'
+  | 'SEARCH'
   | 'UPDATE';
 
+export interface TreeNodeAuxiliary {
+  height?: number;
+  balanceFactor?: number;
+  isEnd?: boolean;
+  [key: string]: unknown;
+}
 
 export interface TreeNodeData {
   id: string;
@@ -32,20 +48,26 @@ export interface TreeNodeData {
   state: MemoryState;
   x: number;
   y: number;
-  left?: string | null; // id of left child
-  right?: string | null; // id of right child
-  children?: string[]; // for n-ary trees like Trie
+  left?: string | null;
+  right?: string | null;
+  children?: string[];
   isVisible: boolean;
-  auxiliary?: any;
+  auxiliary?: TreeNodeAuxiliary;
+}
+
+export interface GraphNodeAuxiliary {
+  dist?: number | string;
+  rank?: number;
+  [key: string]: unknown;
 }
 
 export interface GraphNodeData {
   id: string;
   value: string | number;
-  x: number; // percentage or px
-  y: number; // percentage or px
+  x: number;
+  y: number;
   state: MemoryState;
-  auxiliary?: any;
+  auxiliary?: GraphNodeAuxiliary;
 }
 
 export interface GraphEdgeData {
@@ -55,7 +77,7 @@ export interface GraphEdgeData {
   weight?: number;
   isDirected?: boolean;
   state: MemoryState;
-  auxiliary?: any;
+  auxiliary?: Record<string, unknown>;
 }
 
 export interface GraphStateData {
@@ -64,14 +86,14 @@ export interface GraphStateData {
 }
 
 export interface SearchStateData {
-    array: number[];
-    target: number;
-    left?: number;
-    right?: number;
-    mid?: number;
-    current?: number;
-    found?: boolean;
-    foundIndex?: number;
+  array: number[];
+  target: number;
+  left?: number;
+  right?: number;
+  mid?: number;
+  current?: number;
+  found?: boolean;
+  foundIndex?: number;
 }
 
 export interface DPTableCell {
@@ -85,15 +107,39 @@ export interface DPTableState {
   colLabels?: string[];
 }
 
+export interface DSAuxiliary {
+  code?: string;
+  size?: number;
+  front?: number;
+  rear?: number;
+  resizeDirection?: 'GROW' | 'SHRINK';
+  visited?: (number | string)[] | number | string | null;
+  visitedOrder?: string[];
+  queue?: string[];
+  stack?: string[];
+  pq?: { node: string; dist: number }[];
+  distances?: Record<string, number | string>;
+  inDegree?: Record<string, number>;
+  result?: string[];
+  mst?: string[];
+  mstWeight?: number;
+  sortedEdges?: string[];
+  root?: string;
+  graphState?: GraphStateData;
+  hashIndices?: number[];
+  bloomResult?: 'DEFINITELY_NOT' | 'POSSIBLY_PRESENT';
+  [key: string]: unknown;
+}
+
 export interface DSAnimationStep {
   arrayState: ArrayNode[];
-  secondArrayState?: ArrayNode[]; // Dùng cho Prefix Sum hoặc Mảng cũ khi resize
-  tempArrayState?: ArrayNode[];   // THÊM: Dùng cho mảng mới đang copy sang (Resizing)
-  treeState?: TreeNodeData[];     // Dùng cho Tree Visualization
-  graphState?: GraphStateData;    // THÊM: Dùng cho Graph Visualization
-  searchState?: SearchStateData;  // THÊM: Dùng cho Searching Algorithms
-  dpTableState?: DPTableState;    // THÊM: Dùng cho Dynamic Programming
+  secondArrayState?: ArrayNode[];
+  tempArrayState?: ArrayNode[];
+  treeState?: TreeNodeData[];
+  graphState?: GraphStateData;
+  searchState?: SearchStateData;
+  dpTableState?: DPTableState;
   message: string;
   codeLine?: number;
-  auxiliary?: any;                // Data phụ trợ nếu cần
+  auxiliary?: DSAuxiliary;
 }

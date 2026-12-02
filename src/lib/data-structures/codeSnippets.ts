@@ -8,6 +8,22 @@ export const arrayCodeSnippets = {
       return i // Found
   return -1 // Not found`,
 
+  FIND_MIN: `function findMin():
+  if size == 0: return error
+  minIdx = 0
+  for i from 1 to size - 1:
+    if A[i] < A[minIdx]:
+      minIdx = i
+  return minIdx`,
+
+  FIND_MAX: `function findMax():
+  if size == 0: return error
+  maxIdx = 0
+  for i from 1 to size - 1:
+    if A[i] > A[maxIdx]:
+      maxIdx = i
+  return maxIdx`,
+
   INSERT_TAIL: `function insertTail(value):
   if size == capacity: return error
   A[size] = value
@@ -36,6 +52,7 @@ export const arrayCodeSnippets = {
 
   DELETE_TAIL: `function removeTail():
   if size == 0: return error
+  A[size - 1] = null
   size = size - 1`,
 
   UPDATE: `function update(index, value):
@@ -82,7 +99,7 @@ export const dynamicArrayCodeSnippets = {
   size = size + 1`,
 
   RESIZE: `function resize(newCapacity):
-  // 1. Create new larger array
+  // 1. Create new array
   newArray = createArray(newCapacity)
   
   // 2. Copy elements

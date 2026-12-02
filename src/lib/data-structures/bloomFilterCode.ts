@@ -1,34 +1,18 @@
 export const bloomFilterSnippets = {
-    INSERT: `function insert(key, value):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty and table[index].key != key:
-    index = (index + 1) % MAX
-    if index == original_index:
-      print "Hash Table Full"
-      return
-  table[index] = (key, value)`,
+  INSERT: `function add(item):
+  i1 = h1(item) % M
+  i2 = h2(item) % M
+  i3 = h3(item) % M
+  for idx in [i1, i2, i3]:
+    bitArray[idx] = 1
+  return`,
 
-    SEARCH: `function search(key):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty:
-    if table[index].key == key:
-      return table[index].value
-    index = (index + 1) % MAX
-    if index == original_index:
-      break
-  return null`,
-  
-    DELETE: `function delete(key):
-  index = key % MAX
-  original_index = index
-  while table[index] is not empty:
-    if table[index].key == key:
-      table[index].state = DELETED
-      return true
-    index = (index + 1) % MAX
-    if index == original_index:
-      break
-  return false`
+  CHECK: `function mightContain(item):
+  i1 = h1(item) % M
+  i2 = h2(item) % M
+  i3 = h3(item) % M
+  for idx in [i1, i2, i3]:
+    if bitArray[idx] == 0:
+      return DEFINITELY_NOT
+  return POSSIBLY_PRESENT`,
 };

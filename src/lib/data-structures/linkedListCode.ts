@@ -15,23 +15,22 @@ export const linkedListSnippets = {
   head = newNode`,
 
   INSERT_TAIL: `function insertTail(value):
-  newNode = new Node(value)
   if head == null:
-    head = newNode
+    head = new Node(value)
     return
   current = head
   while current.next != null:
     current = current.next
+  newNode = new Node(value)
   current.next = newNode`,
 
   INSERT_INDEX: `function insertAt(index, value):
   if index == 0: return insertHead(value)
-  newNode = new Node(value)
+  if index == length: return insertTail(value)
   current = head
-  // Traverse to (index - 1)
   for i from 0 to index - 2:
     current = current.next
-  // Link new node
+  newNode = new Node(value)
   newNode.next = current.next
   current.next = newNode`,
 
@@ -44,11 +43,9 @@ export const linkedListSnippets = {
   DELETE_INDEX: `function deleteAt(index):
   if index == 0: return deleteHead()
   current = head
-  // Traverse to (index - 1)
   for i from 0 to index - 2:
     current = current.next
   if current.next == null: return
-  // Bypass node to delete
   nodeToDelete = current.next
   current.next = nodeToDelete.next
   delete nodeToDelete`

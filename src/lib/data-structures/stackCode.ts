@@ -13,7 +13,7 @@ export const stackSnippets = {
   value = stack[top]
   top = top - 1
   return value`,
-  
+
     PEEK: `function peek():
   if top == -1:
     return null

@@ -17,27 +17,26 @@ export const doublyLinkedListSnippets = {
   head = newNode`,
 
   INSERT_TAIL: `function insertTail(value):
-  newNode = new Node(value)
   if head == null:
-    head = newNode
+    head = new Node(value)
     return
   current = head
   while current.next != null:
     current = current.next
-  current.next = newNode
-  newNode.prev = current`,
+  newNode = new Node(value)
+  newNode.prev = current
+  current.next = newNode`,
 
   INSERT_INDEX: `function insertAt(index, value):
   if index == 0: return insertHead(value)
-  newNode = new Node(value)
+  if index == length: return insertTail(value)
   current = head
   for i from 0 to index - 2:
     current = current.next
-  // Wire up newNode
+  newNode = new Node(value)
   newNode.next = current.next
   newNode.prev = current
-  if current.next != null:
-    current.next.prev = newNode
+  if current.next != null: current.next.prev = newNode
   current.next = newNode`,
 
   DELETE_HEAD: `function deleteHead():
