@@ -1,5 +1,13 @@
 import { TreeNodeData, DSAnimationStep } from './types';
 
+function cloneTree(tree: TreeNodeData[]): TreeNodeData[] {
+    return tree.map(node => ({
+        ...node,
+        children: node.children ? [...node.children] : undefined,
+        auxiliary: node.auxiliary ? { ...node.auxiliary } : undefined,
+    }));
+}
+
 // Hardcoded Tree for traversal visualization
 export const createSampleBinaryTree = (): TreeNodeData[] => {
     return [
@@ -13,90 +21,131 @@ export const createSampleBinaryTree = (): TreeNodeData[] => {
     ];
 };
 
+export function* generateTreeTraversal(
+    currentTree: TreeNodeData[],
+    type: 'PRE' | 'IN' | 'POST',
+    startNodeId: string | undefined | null = '1'
+): Generator<DSAnimationStep> {
+    if (!startNodeId) return;
+
+    const tree = cloneTree(currentTree);
+    for (const node of tree) {
+        node.state = 'DEFAULT';
+    }
+
+    const visited: (number | string)[] = [];
+    const seen = new Set<string>();
+
+    function* traverse(
+        nodeId: string | undefined | null,
+        parentId: string | null
+    ): Generator<DSAnimationStep> {
+        if (!nodeId || seen.has(nodeId)) return;
+        const node = tree.find(n => n.id === nodeId);
+        if (!node) return;
+        seen.add(nodeId);
+
+        node.state = 'ACCESS';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Arrived at Node ${node.value}`,
+            codeLine: 2,
+            auxiliary: { visited: [...visited] },
+        };
+
+        if (type === 'PRE') {
+            node.state = 'FOUND';
+            if (node.value !== null) visited.push(node.value);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Visited Node ${node.value}`,
+                codeLine: 3,
+                auxiliary: { visited: [...visited] },
+            };
+        } else {
+            node.state = 'DEFAULT';
+        }
+
+        if (node.left) {
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Going Left from Node ${node.value}`,
+                codeLine: type === 'PRE' ? 4 : 3,
+                auxiliary: { visited: [...visited] },
+            };
+            yield* traverse(node.left, node.id);
+        }
+
+        if (type === 'IN') {
+            node.state = 'FOUND';
+            if (node.value !== null) visited.push(node.value);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Visited Node ${node.value}`,
+                codeLine: 4,
+                auxiliary: { visited: [...visited] },
+            };
+        }
+
+        if (node.right) {
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Going Right from Node ${node.value}`,
+                codeLine: type === 'POST' ? 4 : 5,
+                auxiliary: { visited: [...visited] },
+            };
+            yield* traverse(node.right, node.id);
+        }
+
+        if (type === 'POST') {
+            node.state = 'FOUND';
+            if (node.value !== null) visited.push(node.value);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Visited Node ${node.value}`,
+                codeLine: 5,
+                auxiliary: { visited: [...visited] },
+            };
+        }
+
+        const exitMessage =
+            parentId === null
+                ? `Finished traversal at Root Node ${node.value}`
+                : `Returning to Parent of Node ${node.value}`;
+
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: exitMessage,
+            auxiliary: { visited: [...visited] },
+        };
+    }
+
+    yield* traverse(startNodeId, null);
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: 'Traversal Complete!',
+        auxiliary: { visited: [...visited] },
+    };
+}
+
 export function* generatePreOrder(
     currentTree: TreeNodeData[],
     nodeId: string | undefined | null
 ): Generator<DSAnimationStep> {
     if (!nodeId) return;
-
-    let tree = JSON.parse(JSON.stringify(currentTree)) as TreeNodeData[];
-    const nodeIdx = tree.findIndex(n => n.id === nodeId);
-    if (nodeIdx === -1) return;
-
-    // Visit (Print)
-    tree[nodeIdx].state = 'SELECTED';
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Visiting Node ${tree[nodeIdx].value}`, codeLine: 3, auxiliary: { visited: tree[nodeIdx].value } };
-    
-    tree[nodeIdx].state = 'FOUND'; // Keep it marked as visited
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Node ${tree[nodeIdx].value} visited.`, codeLine: 4 };
-
-    // Traverse Left
-    if (tree[nodeIdx].left) {
-        yield* generatePreOrder(tree, tree[nodeIdx].left);
-        // After left subtree is done, update our local tree state
-        // To simplify, we just pass down and assume they don't modify structure
-        // But we need to gather the visited states
-    } else {
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Left is null.`, codeLine: 4 };
-    }
-
-    // Traverse Right
-    if (tree[nodeIdx].right) {
-        // Because generators don't easily share the mutated state back up without returning it,
-        // we should actually pass the tree state object reference and mutate it!
-        // But for generators yielding copies, we need a flat loop or a helper.
-    }
+    yield* generateTreeTraversal(currentTree, 'PRE', nodeId);
 }
 
-// A better approach for recursive generators: pass a shared state object!
 export function* generateTraversal(
     type: 'PRE' | 'IN' | 'POST'
 ): Generator<DSAnimationStep> {
-    const tree = createSampleBinaryTree();
-    const visited: number[] = [];
-
-    function* traverse(nodeId: string | undefined | null): Generator<DSAnimationStep> {
-        if (!nodeId) return;
-        const idx = tree.findIndex(n => n.id === nodeId);
-        if (idx === -1) return;
-
-        tree[idx].state = 'ACCESS';
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Arrived at Node ${tree[idx].value}`, codeLine: 2, auxiliary: { visited: [...visited] } };
-        
-        if (type === 'PRE') {
-            tree[idx].state = 'FOUND';
-            visited.push(tree[idx].value as number);
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Visited Node ${tree[idx].value}`, codeLine: 3, auxiliary: { visited: [...visited] } };
-        } else {
-            tree[idx].state = 'DEFAULT'; // Revert back temporarily if not visited yet
-        }
-
-        if (tree[idx].left) {
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Going Left from Node ${tree[idx].value}`, codeLine: type === 'PRE' ? 4 : (type === 'IN' ? 3 : 3), auxiliary: { visited: [...visited] } };
-            yield* traverse(tree[idx].left);
-        }
-
-        if (type === 'IN') {
-            tree[idx].state = 'FOUND';
-            visited.push(tree[idx].value as number);
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Visited Node ${tree[idx].value}`, codeLine: 4, auxiliary: { visited: [...visited] } };
-        }
-
-        if (tree[idx].right) {
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Going Right from Node ${tree[idx].value}`, codeLine: type === 'PRE' ? 5 : (type === 'IN' ? 5 : 4), auxiliary: { visited: [...visited] } };
-            yield* traverse(tree[idx].right);
-        }
-
-        if (type === 'POST') {
-            tree[idx].state = 'FOUND';
-            visited.push(tree[idx].value as number);
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Visited Node ${tree[idx].value}`, codeLine: 5, auxiliary: { visited: [...visited] } };
-        }
-        
-        // Going up
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Returning to Parent of Node ${tree[idx].value}`, auxiliary: { visited: [...visited] } };
-    }
-
-    yield* traverse('1'); // start at root
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: "Traversal Complete!", auxiliary: { visited: [...visited] } };
+    yield* generateTreeTraversal(createSampleBinaryTree(), type, '1');
 }

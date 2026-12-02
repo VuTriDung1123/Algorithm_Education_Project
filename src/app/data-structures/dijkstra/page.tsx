@@ -30,8 +30,8 @@ export default function DijkstraPage() {
 
 function DijkstraVisualizer() {
   const [graphData, setGraphData] = useState<GraphStateData>(() => createWeightedGraph());
-  const [pqState, setPqState] = useState<{node: string, dist: number}[]>([]);
-  const [distances, setDistances] = useState<Record<string, number>>({});
+  const [pqState, setPqState] = useState<{ node: string; dist: number }[]>([]);
+  const [distances, setDistances] = useState<Record<string, number | string>>({});
   
   const [timeline, setTimeline] = useState<DSAnimationStep[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
@@ -58,29 +58,32 @@ function DijkstraVisualizer() {
   };
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (isAnimating && currentStep < timeline.length - 1) {
-        timer = setTimeout(() => setCurrentStep(p => p + 1), 800); 
-    } else if (isAnimating && currentStep === timeline.length - 1) {
-        const timeoutId = setTimeout(() => {
-            setIsAnimating(false);
-            const lastStep = timeline[timeline.length - 1];
-            if (lastStep.graphState) setGraphData(lastStep.graphState);
-            if (lastStep.auxiliary?.pq) setPqState(lastStep.auxiliary.pq as any);
-            if (lastStep.auxiliary?.distances) setDistances(lastStep.auxiliary.distances as any);
-        }, 500);
-        return () => clearTimeout(timeoutId);
+    if (!isAnimating || timeline.length === 0) return;
+
+    if (currentStep < timeline.length - 1) {
+        const timer = setTimeout(() => setCurrentStep(p => p + 1), 800);
+        return () => clearTimeout(timer);
     }
-    return () => clearTimeout(timer);
+
+    const timeoutId = setTimeout(() => {
+        setIsAnimating(false);
+        const lastStep = timeline[timeline.length - 1];
+        if (lastStep.graphState) setGraphData(lastStep.graphState);
+        if (lastStep.auxiliary?.pq) setPqState(lastStep.auxiliary.pq);
+        if (lastStep.auxiliary?.distances) setDistances(lastStep.auxiliary.distances);
+    }, 500);
+    return () => clearTimeout(timeoutId);
   }, [isAnimating, currentStep, timeline]);
 
-  const currentMainGraph = isAnimating && timeline.length > 0 && timeline[currentStep].graphState ? timeline[currentStep].graphState! : graphData;
-  const currentMessage = isAnimating && timeline.length > 0 ? timeline[currentStep].message : "Ready.";
+  const activeStep = timeline[currentStep];
+  const currentMainGraph = isAnimating && activeStep?.graphState ? activeStep.graphState : graphData;
+  const currentMessage = activeStep ? activeStep.message : "Ready.";
   
-  const currentPQ = isAnimating && timeline.length > 0 && timeline[currentStep].auxiliary?.pq ? timeline[currentStep].auxiliary!.pq as {node:string, dist:number}[] : pqState;
-  const currentDist = isAnimating && timeline.length > 0 && timeline[currentStep].auxiliary?.distances ? timeline[currentStep].auxiliary!.distances as Record<string, number> : distances;
+  const currentPQ = isAnimating && activeStep?.auxiliary?.pq ? activeStep.auxiliary.pq : pqState;
+  const currentDist = isAnimating && activeStep?.auxiliary?.distances ? activeStep.auxiliary.distances : distances;
 
   const handleRun = () => {
+      if (isAnimating) return;
       runAnimation(generateDijkstra('A'));
   };
 
@@ -94,7 +97,7 @@ function DijkstraVisualizer() {
         <button onClick={() => setIsTheoryOpen(true)} className="p-2 bg-slate-800 rounded-full text-emerald-400 hover:text-white"><BookOpen size={20}/></button>
       </div>
 
-      <h1 className="text-3xl font-extrabold mb-2 bg-linear-to-r from-emerald-400 to-cyan-500 bg-clip-text text-transparent">Dijkstra's Algorithm</h1>
+      <h1 className="text-3xl font-extrabold mb-2 bg-linear-to-r from-emerald-400 to-cyan-500 bg-clip-text text-transparent">Dijkstra&apos;s Algorithm</h1>
       <p className="text-slate-500 mb-6 text-sm">Tìm đường đi ngắn nhất (Shortest Path)</p>
 
       <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -108,7 +111,9 @@ function DijkstraVisualizer() {
                     {currentMainGraph.nodes.map(n => (
                         <div key={`dist-${n.id}`} className="text-center">
                             <span className="text-xs text-slate-500">{n.id}</span>
-                            <div className="text-sm font-bold text-emerald-400">{currentDist[n.id] === undefined ? '∞' : (currentDist[n.id] === Infinity ? '∞' : currentDist[n.id])}</div>
+                            <div className="text-sm font-bold text-emerald-400">
+                                {currentDist[n.id] === undefined || currentDist[n.id] === Infinity ? '∞' : currentDist[n.id]}
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -120,7 +125,7 @@ function DijkstraVisualizer() {
                     <span className="text-xs text-slate-500 uppercase tracking-wider mb-2 block">Priority Queue (Min-Heap)</span>
                     <div className="flex gap-2 flex-wrap">
                         {currentPQ.map((item, idx) => (
-                            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} key={idx} className={`px-3 py-1 rounded border-2 border-emerald-500 text-emerald-400 flex items-center justify-center font-bold text-sm shadow-lg`}>
+                            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} key={`pq-${item.node}-${item.dist}-${idx}`} className="px-3 py-1 rounded border-2 border-emerald-500 text-emerald-400 flex items-center justify-center font-bold text-sm shadow-lg">
                                 {item.node}: {item.dist}
                             </motion.div>
                         ))}
@@ -138,7 +143,7 @@ function DijkstraVisualizer() {
             {/* CONTROLS */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
                 <div className="p-6 bg-slate-900/50 flex flex-wrap items-center justify-center gap-4 min-h-[100px]">
-                    <button onClick={handleRun} disabled={isAnimating} className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold flex items-center gap-2"><Play size={18}/> Start Dijkstra (Source: A)</button>
+                    <button onClick={handleRun} disabled={isAnimating} className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Play size={18}/> Start Dijkstra (Source: A)</button>
                     <div className="h-8 w-px bg-slate-700 mx-4 hidden md:block"></div>
                     <button onClick={reset} className="text-slate-500 hover:text-white text-sm">Reset</button>
                 </div>
@@ -156,7 +161,7 @@ function DijkstraVisualizer() {
                     <table className="w-full border-collapse font-mono text-xs md:text-sm">
                         <tbody>
                             {dijkstraSnippets.DIJKSTRA.split('\n').map((line, i) => {
-                                const isActive = timeline[currentStep]?.codeLine === i + 1;
+                                const isActive = isAnimating && activeStep?.codeLine === i + 1;
                                 return (
                                     <tr key={i} className={`${isActive ? 'bg-yellow-500/20' : ''} transition-colors`}>
                                         <td className="w-6 text-right pr-3 text-slate-600 border-r border-slate-700/50">{i + 1}</td>

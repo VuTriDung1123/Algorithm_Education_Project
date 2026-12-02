@@ -12,7 +12,7 @@ export default function Page() {
             <Construction size={48} />
         </div>
         <h1 className="text-3xl font-extrabold mb-4 bg-linear-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
-            Fenwick
+            Fenwick Tree (BIT)
         </h1>
         <p className="text-slate-400 leading-relaxed">
             Thuật toán này thuộc nhóm cấu trúc dữ liệu Nâng cao (Advanced) và đang trong quá trình xây dựng thuật toán mô phỏng chi tiết. 

@@ -4,6 +4,16 @@ import { TreeNodeData } from "@/lib/data-structures/types";
 
 export default function TreeNode({ node }: { node: TreeNodeData }) {
     const { value, state, x, y } = node;
+    const safeX = Number.isFinite(x) ? x : 50;
+    const safeY = Number.isFinite(y) ? y : 40;
+    const displayValue = value === null || value === undefined ? "" : String(value);
+
+    const fontSizeClass =
+        displayValue.length >= 4
+            ? "text-xs"
+            : displayValue.length === 3
+                ? "text-sm"
+                : "text-lg";
 
     let bgColor = "bg-slate-800";
     let borderColor = "border-slate-700";
@@ -27,12 +37,19 @@ export default function TreeNode({ node }: { node: TreeNodeData }) {
         bgColor = "bg-red-900/50";
         borderColor = "border-red-600";
         textColor = "text-red-400";
+        zIndex = 25;
     }
-    
-    if (node.auxiliary?.isEnd) {
+
+    const isEndOfWord = Boolean(node.auxiliary?.isEnd);
+    if (isEndOfWord && state === 'DEFAULT') {
         borderColor = "border-emerald-400";
-        bgColor = state === 'DEFAULT' ? "bg-slate-700" : bgColor;
+        bgColor = "bg-slate-700";
     }
+
+    const height =
+        typeof node.auxiliary?.height === "number" && Number.isFinite(node.auxiliary.height)
+            ? node.auxiliary.height
+            : undefined;
 
     return (
         <motion.div
@@ -41,16 +58,33 @@ export default function TreeNode({ node }: { node: TreeNodeData }) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className={`absolute flex items-center justify-center rounded-full border-2 shadow-lg font-bold font-mono text-lg ${bgColor} ${borderColor} ${textColor}`}
+            className={`absolute flex items-center justify-center rounded-full border-2 shadow-lg font-bold font-mono ${fontSizeClass} ${bgColor} ${borderColor} ${textColor}`}
             style={{
                 width: 50,
                 height: 50,
-                left: `calc(${x}% - 25px)`,
-                top: `${y}px`,
+                left: `calc(${safeX}% - 25px)`,
+                top: `${safeY}px`,
                 zIndex
             }}
+            title={displayValue}
         >
-            {value}
+            <span className="truncate px-1 max-w-full leading-none">{displayValue}</span>
+
+            {height !== undefined && (
+                <span
+                    className="absolute -top-2 -right-2 px-1 py-0.5 rounded bg-slate-900/95 border border-fuchsia-500/60 text-[10px] leading-none font-mono font-semibold text-fuchsia-300 shadow pointer-events-none"
+                    title={`Height: ${height}`}
+                >
+                    h:{height}
+                </span>
+            )}
+
+            {isEndOfWord && (
+                <span
+                    className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-slate-950 shadow pointer-events-none"
+                    title="End of word"
+                />
+            )}
         </motion.div>
     );
 }

@@ -9,12 +9,14 @@ export const bstSnippets = {
   return root`,
 
     SEARCH: `function search(root, value):
-  if root is null or root.value == value:
+  if root is null:
+    return null
+  if value == root.value:
     return root
-  if root.value < value:
-    return search(root.right, value)
-  return search(root.left, value)`,
-  
+  if value < root.value:
+    return search(root.left, value)
+  return search(root.right, value)`,
+
     DELETE: `function delete(root, value):
   if root is null: return null
   if value < root.value:

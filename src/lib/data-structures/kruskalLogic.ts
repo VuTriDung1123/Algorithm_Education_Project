@@ -1,5 +1,9 @@
 import { GraphStateData, DSAnimationStep } from './types';
 
+function cloneGraph(graph: GraphStateData): GraphStateData {
+    return JSON.parse(JSON.stringify(graph)) as GraphStateData;
+}
+
 export const createKruskalGraph = (): GraphStateData => {
     return {
         nodes: [
@@ -10,78 +14,154 @@ export const createKruskalGraph = (): GraphStateData => {
             { id: 'E', value: 'E', x: 50, y: 50, state: 'DEFAULT' },
         ],
         edges: [
-            { id: 'e1', source: 'A', target: 'B', weight: 2, state: 'DEFAULT', isDirected: false },
+            { id: 'e1', source: 'A', target: 'B', weight: 1, state: 'DEFAULT', isDirected: false },
+            { id: 'e4', source: 'B', target: 'E', weight: 2, state: 'DEFAULT', isDirected: false },
             { id: 'e2', source: 'A', target: 'E', weight: 3, state: 'DEFAULT', isDirected: false },
-            { id: 'e3', source: 'B', target: 'C', weight: 1, state: 'DEFAULT', isDirected: false },
-            { id: 'e4', source: 'B', target: 'E', weight: 4, state: 'DEFAULT', isDirected: false },
-            { id: 'e5', source: 'C', target: 'D', weight: 3, state: 'DEFAULT', isDirected: false },
+            { id: 'e3', source: 'B', target: 'C', weight: 4, state: 'DEFAULT', isDirected: false },
             { id: 'e6', source: 'C', target: 'E', weight: 5, state: 'DEFAULT', isDirected: false },
-            { id: 'e7', source: 'D', target: 'A', weight: 4, state: 'DEFAULT', isDirected: false },
-            { id: 'e8', source: 'D', target: 'E', weight: 6, state: 'DEFAULT', isDirected: false },
+            { id: 'e5', source: 'C', target: 'D', weight: 6, state: 'DEFAULT', isDirected: false },
+            { id: 'e7', source: 'D', target: 'A', weight: 7, state: 'DEFAULT', isDirected: false },
+            { id: 'e8', source: 'D', target: 'E', weight: 8, state: 'DEFAULT', isDirected: false },
         ]
     };
 };
 
 class DSU {
-    parent: Record<string, string>;
+    private parent: Map<string, string>;
+    private rank: Map<string, number>;
+
     constructor(nodes: string[]) {
-        this.parent = {};
-        for (const node of nodes) this.parent[node] = node;
+        this.parent = new Map();
+        this.rank = new Map();
+        for (const node of nodes) {
+            this.parent.set(node, node);
+            this.rank.set(node, 0);
+        }
     }
+
     find(i: string): string {
-        if (this.parent[i] === i) return i;
-        return this.find(this.parent[i]);
+        const p = this.parent.get(i);
+        if (p === undefined) {
+            this.parent.set(i, i);
+            this.rank.set(i, 0);
+            return i;
+        }
+        if (p === i) return i;
+        const root = this.find(p);
+        this.parent.set(i, root); // Path Compression
+        return root;
     }
-    union(i: string, j: string) {
+
+    union(i: string, j: string): boolean {
         const rootI = this.find(i);
         const rootJ = this.find(j);
-        if (rootI !== rootJ) {
-            this.parent[rootI] = rootJ;
+        if (rootI === rootJ) return false;
+
+        const rankI = this.rank.get(rootI) ?? 0;
+        const rankJ = this.rank.get(rootJ) ?? 0;
+
+        if (rankI < rankJ) {
+            this.parent.set(rootI, rootJ);
+        } else if (rankI > rankJ) {
+            this.parent.set(rootJ, rootI);
+        } else {
+            this.parent.set(rootJ, rootI);
+            this.rank.set(rootI, rankI + 1);
         }
+        return true;
     }
 }
 
 export function* generateKruskal(): Generator<DSAnimationStep> {
     const graph = createKruskalGraph();
-    const sortedEdges = [...graph.edges].sort((a, b) => (a.weight || 0) - (b.weight || 0));
-    
+    const sortedEdges = [...graph.edges].sort((a, b) => (a.weight ?? 0) - (b.weight ?? 0));
+    const sortedEdgeIds = sortedEdges.map(e => e.id);
+
     const dsu = new DSU(graph.nodes.map(n => n.id));
     const mst: string[] = [];
-    
-    yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Sort edges by weight.`, codeLine: 2, auxiliary: { mst: [...mst], sortedEdges: sortedEdges.map(e => e.id) } };
-    
+    let mstWeight = 0;
+
+    yield {
+        arrayState: [],
+        graphState: cloneGraph(graph),
+        message: `Sort all ${sortedEdges.length} edges by ascending weight.`,
+        codeLine: 2,
+        auxiliary: { mst: [...mst], mstWeight, sortedEdges: [...sortedEdgeIds] }
+    };
+
     for (const edge of sortedEdges) {
         const edgeIdx = graph.edges.findIndex(e => e.id === edge.id);
+        if (edgeIdx === -1) continue;
+
         const u = edge.source;
         const v = edge.target;
-        
-        graph.edges[edgeIdx].state = 'ACCESS';
-        yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Check edge ${u}-${v} (weight ${edge.weight})`, codeLine: 9, auxiliary: { mst: [...mst], sortedEdges: sortedEdges.map(e => e.id) } };
-        
+        const weight = edge.weight ?? 0;
+
+        graph.edges[edgeIdx].state = 'SELECTED';
+        yield {
+            arrayState: [],
+            graphState: cloneGraph(graph),
+            message: `Check edge ${u}-${v} (weight ${weight}).`,
+            codeLine: 8,
+            auxiliary: { mst: [...mst], mstWeight, sortedEdges: [...sortedEdgeIds] }
+        };
+
         const rootU = dsu.find(u);
         const rootV = dsu.find(v);
-        
+
         if (rootU !== rootV) {
             dsu.union(u, v);
             mst.push(edge.id);
-            graph.edges[edgeIdx].state = 'FOUND'; // Mark as MST edge
-            graph.nodes.find(n => n.id === u)!.state = 'FOUND';
-            graph.nodes.find(n => n.id === v)!.state = 'FOUND';
-            yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `${u} and ${v} are in different sets. Add to MST.`, codeLine: 11, auxiliary: { mst: [...mst], sortedEdges: sortedEdges.map(e => e.id) } };
-            
+            mstWeight += weight;
+
+            graph.edges[edgeIdx].state = 'FOUND';
+            const uNode = graph.nodes.find(n => n.id === u);
+            const vNode = graph.nodes.find(n => n.id === v);
+            if (uNode) uNode.state = 'FOUND';
+            if (vNode) vNode.state = 'FOUND';
+
+            yield {
+                arrayState: [],
+                graphState: cloneGraph(graph),
+                message: `${u} and ${v} are in different sets (roots ${rootU} ≠ ${rootV}). Add to MST (total weight: ${mstWeight}).`,
+                codeLine: 10,
+                auxiliary: { mst: [...mst], mstWeight, sortedEdges: [...sortedEdgeIds] }
+            };
+
             if (mst.length === graph.nodes.length - 1) {
-                yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `MST has V-1 edges. Early exit.`, codeLine: 15, auxiliary: { mst: [...mst], sortedEdges: sortedEdges.map(e => e.id) } };
+                yield {
+                    arrayState: [],
+                    graphState: cloneGraph(graph),
+                    message: `MST reached V - 1 (${mst.length}) edges! Stopping early.`,
+                    codeLine: 12,
+                    auxiliary: { mst: [...mst], mstWeight, sortedEdges: [...sortedEdgeIds] }
+                };
                 break;
             }
         } else {
             graph.edges[edgeIdx].state = 'DELETED'; // Forms a cycle
-            yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `${u} and ${v} are in the same set (Cycle). Discard edge.`, codeLine: 9, auxiliary: { mst: [...mst], sortedEdges: sortedEdges.map(e => e.id) } };
+            yield {
+                arrayState: [],
+                graphState: cloneGraph(graph),
+                message: `Cycle detected! ${u} and ${v} share root ${rootU}. Discard edge ${u}-${v}.`,
+                codeLine: 15,
+                auxiliary: { mst: [...mst], mstWeight, sortedEdges: [...sortedEdgeIds] }
+            };
         }
     }
-    
-    // Dim non-MST edges
+
+    // Preserve FOUND (MST) and DELETED (rejected cycle) edge states; reset only transient check states
     graph.edges.forEach(e => {
-        if (e.state !== 'FOUND') e.state = 'DEFAULT';
+        if (e.state !== 'FOUND' && e.state !== 'DELETED') {
+            e.state = 'DEFAULT';
+        }
     });
-    yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Kruskal's Algorithm Complete!`, auxiliary: { mst: [...mst], sortedEdges: sortedEdges.map(e => e.id) } };
+
+    yield {
+        arrayState: [],
+        graphState: cloneGraph(graph),
+        message: `Kruskal's Algorithm Complete! MST has ${mst.length} edges with total weight ${mstWeight}.`,
+        codeLine: 17,
+        auxiliary: { mst: [...mst], mstWeight, sortedEdges: [...sortedEdgeIds] }
+    };
 }

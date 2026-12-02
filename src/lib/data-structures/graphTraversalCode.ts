@@ -1,27 +1,29 @@
 export const graphTraversalSnippets = {
     BFS: `function BFS(graph, startNode):
   queue = [startNode]
-  visited = {startNode: true}
-  
+  visited = {startNode}
+
   while queue is not empty:
     node = queue.dequeue()
-    print node
-    
+    visit(node)
+
     for neighbor in graph[node]:
-      if not visited[neighbor]:
-        visited[neighbor] = true
+      if neighbor not in visited:
+        visited.add(neighbor)
         queue.enqueue(neighbor)`,
 
     DFS: `function DFS(graph, startNode):
   stack = [startNode]
-  visited = {startNode: true}
-  
+  visited = {}
+
   while stack is not empty:
     node = stack.pop()
-    print node
-    
-    for neighbor in graph[node]:
-      if not visited[neighbor]:
-        visited[neighbor] = true
+    if node in visited:
+      continue
+    visited.add(node)
+    visit(node)
+
+    for neighbor in reversed(graph[node]):
+      if neighbor not in visited:
         stack.push(neighbor)`
 };

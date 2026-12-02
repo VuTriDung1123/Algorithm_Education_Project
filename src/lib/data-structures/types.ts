@@ -113,7 +113,7 @@ export interface DSAuxiliary {
   front?: number;
   rear?: number;
   resizeDirection?: 'GROW' | 'SHRINK';
-  visited?: (number | string)[] | number | string | null;
+  visited?: (number | string)[];
   visitedOrder?: string[];
   queue?: string[];
   stack?: string[];

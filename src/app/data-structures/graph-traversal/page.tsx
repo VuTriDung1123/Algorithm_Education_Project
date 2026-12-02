@@ -19,8 +19,24 @@ const GraphTheory = () => (
   </div>
 );
 
-const TabBtn = ({ name, isActive, onClick }: { name: string, isActive: boolean, onClick: () => void }) => (
-    <button onClick={onClick} className={`flex-1 px-4 py-3 font-bold text-sm transition-all border-b-2 ${isActive ? 'border-indigo-500 text-indigo-400 bg-slate-900/50' : 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-slate-900/20'}`}>{name}</button>
+const TabBtn = ({
+  name,
+  isActive,
+  disabled,
+  onClick,
+}: {
+  name: string;
+  isActive: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) => (
+    <button
+        onClick={onClick}
+        disabled={disabled}
+        className={`flex-1 px-4 py-3 font-bold text-sm transition-all border-b-2 disabled:opacity-50 disabled:cursor-not-allowed ${isActive ? 'border-indigo-500 text-indigo-400 bg-slate-900/50' : 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-slate-900/20'}`}
+    >
+        {name}
+    </button>
 );
 
 export default function GraphTraversalPage() {
@@ -53,6 +69,17 @@ function GraphVisualizer() {
       setIsAnimating(false);
   }, []);
 
+  const handleTabChange = (tab: 'BFS' | 'DFS') => {
+      if (isAnimating || tab === activeTab) return;
+      setActiveTab(tab);
+      setActiveCode(tab === 'BFS' ? graphTraversalSnippets.BFS : graphTraversalSnippets.DFS);
+      setGraphData(createSampleGraph());
+      setVisited([]);
+      setQueueOrStack([]);
+      setTimeline([]);
+      setCurrentStep(0);
+  };
+
   const runAnimation = (generator: Generator<DSAnimationStep>) => {
     const steps: DSAnimationStep[] = [];
     for (const step of generator) steps.push(step);
@@ -63,35 +90,40 @@ function GraphVisualizer() {
   };
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (isAnimating && currentStep < timeline.length - 1) {
-        timer = setTimeout(() => setCurrentStep(p => p + 1), 700); 
-    } else if (isAnimating && currentStep === timeline.length - 1) {
-        const timeoutId = setTimeout(() => {
-            setIsAnimating(false);
-            const lastStep = timeline[timeline.length - 1];
-            if (lastStep.graphState) setGraphData(lastStep.graphState);
-            if (lastStep.auxiliary?.visitedOrder) setVisited(lastStep.auxiliary.visitedOrder as string[]);
-            if (activeTab === 'BFS' && lastStep.auxiliary?.queue) setQueueOrStack(lastStep.auxiliary.queue as string[]);
-            if (activeTab === 'DFS' && lastStep.auxiliary?.stack) setQueueOrStack(lastStep.auxiliary.stack as string[]);
-        }, 500);
-        return () => clearTimeout(timeoutId);
-    }
-    return () => clearTimeout(timer);
-  }, [isAnimating, currentStep, timeline, activeTab]);
+    if (!isAnimating || timeline.length === 0) return;
 
-  const currentMainGraph = isAnimating && timeline.length > 0 && timeline[currentStep].graphState ? timeline[currentStep].graphState! : graphData;
-  const currentMessage = isAnimating && timeline.length > 0 ? timeline[currentStep].message : "Ready.";
+    if (currentStep < timeline.length - 1) {
+        const timer = setTimeout(() => setCurrentStep(p => p + 1), 700);
+        return () => clearTimeout(timer);
+    }
+
+    const timeoutId = setTimeout(() => {
+        setIsAnimating(false);
+        const lastStep = timeline[timeline.length - 1];
+        if (lastStep.graphState) setGraphData(lastStep.graphState);
+        if (lastStep.auxiliary?.visitedOrder) setVisited(lastStep.auxiliary.visitedOrder);
+        if (lastStep.auxiliary?.queue) setQueueOrStack(lastStep.auxiliary.queue);
+        else if (lastStep.auxiliary?.stack) setQueueOrStack(lastStep.auxiliary.stack);
+    }, 500);
+    return () => clearTimeout(timeoutId);
+  }, [isAnimating, currentStep, timeline]);
+
+  const activeStep = timeline[currentStep];
+  const currentMainGraph = isAnimating && activeStep?.graphState ? activeStep.graphState : graphData;
+  const currentMessage = activeStep ? activeStep.message : "Ready.";
   
-  const currentVisited = isAnimating && timeline.length > 0 && timeline[currentStep].auxiliary?.visitedOrder ? timeline[currentStep].auxiliary!.visitedOrder as string[] : visited;
+  const currentVisited = isAnimating && activeStep?.auxiliary?.visitedOrder
+      ? activeStep.auxiliary.visitedOrder
+      : visited;
   
   let currentQoS: string[] = queueOrStack;
-  if (isAnimating && timeline.length > 0) {
-      if (activeTab === 'BFS' && timeline[currentStep].auxiliary?.queue) currentQoS = timeline[currentStep].auxiliary!.queue as string[];
-      if (activeTab === 'DFS' && timeline[currentStep].auxiliary?.stack) currentQoS = timeline[currentStep].auxiliary!.stack as string[];
+  if (isAnimating && activeStep?.auxiliary) {
+      if (activeStep.auxiliary.queue) currentQoS = activeStep.auxiliary.queue;
+      else if (activeStep.auxiliary.stack) currentQoS = activeStep.auxiliary.stack;
   }
 
   const handleRun = () => {
+      if (isAnimating) return;
       if (activeTab === 'BFS') {
           setActiveCode(graphTraversalSnippets.BFS);
           runAnimation(generateBFS('A'));
@@ -126,8 +158,8 @@ function GraphVisualizer() {
                     <div className="flex-1 p-4 bg-slate-950 rounded-lg border border-slate-800">
                         <span className="text-xs text-slate-500 uppercase tracking-wider mb-2 block">Visited Nodes</span>
                         <div className="flex gap-2 flex-wrap">
-                            {currentVisited.map((val, idx) => (
-                                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} key={idx} className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center font-bold text-sm shadow-lg">
+                            {currentVisited.map((val) => (
+                                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} key={`visited-${val}`} className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center font-bold text-sm shadow-lg">
                                     {val}
                                 </motion.div>
                             ))}
@@ -137,7 +169,7 @@ function GraphVisualizer() {
                         <span className="text-xs text-slate-500 uppercase tracking-wider mb-2 block">{activeTab === 'BFS' ? 'Queue' : 'Stack'}</span>
                         <div className="flex gap-2 flex-wrap">
                             {currentQoS.map((val, idx) => (
-                                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} key={idx} className={`w-8 h-8 rounded border-2 ${activeTab === 'BFS' ? 'border-amber-500 text-amber-400' : 'border-rose-500 text-rose-400'} flex items-center justify-center font-bold text-sm shadow-lg`}>
+                                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} key={`${activeTab}-${val}-${idx}`} className={`w-8 h-8 rounded border-2 ${activeTab === 'BFS' ? 'border-amber-500 text-amber-400' : 'border-rose-500 text-rose-400'} flex items-center justify-center font-bold text-sm shadow-lg`}>
                                     {val}
                                 </motion.div>
                             ))}
@@ -155,11 +187,11 @@ function GraphVisualizer() {
             {/* CONTROLS */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
                 <div className="flex bg-slate-950/50 border-b border-slate-800">
-                    <TabBtn name="BFS (Breadth-First)" isActive={activeTab === 'BFS'} onClick={() => {setActiveTab('BFS'); setActiveCode(graphTraversalSnippets.BFS)}} />
-                    <TabBtn name="DFS (Depth-First)" isActive={activeTab === 'DFS'} onClick={() => {setActiveTab('DFS'); setActiveCode(graphTraversalSnippets.DFS)}} />
+                    <TabBtn name="BFS (Breadth-First)" isActive={activeTab === 'BFS'} disabled={isAnimating} onClick={() => handleTabChange('BFS')} />
+                    <TabBtn name="DFS (Depth-First)" isActive={activeTab === 'DFS'} disabled={isAnimating} onClick={() => handleTabChange('DFS')} />
                 </div>
                 <div className="p-6 bg-slate-900/50 flex flex-wrap items-center justify-center gap-4 min-h-[100px]">
-                    <button onClick={handleRun} disabled={isAnimating} className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded font-bold flex items-center gap-2"><Play size={18}/> Start Traversal</button>
+                    <button onClick={handleRun} disabled={isAnimating} className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Play size={18}/> Start Traversal</button>
                     <div className="h-8 w-px bg-slate-700 mx-4 hidden md:block"></div>
                     <button onClick={reset} className="text-slate-500 hover:text-white text-sm">Reset</button>
                 </div>
@@ -177,7 +209,7 @@ function GraphVisualizer() {
                     <table className="w-full border-collapse font-mono text-xs md:text-sm">
                         <tbody>
                             {activeCode.split('\n').map((line, i) => {
-                                const isActive = timeline[currentStep]?.codeLine === i + 1;
+                                const isActive = isAnimating && activeStep?.codeLine === i + 1;
                                 return (
                                     <tr key={i} className={`${isActive ? 'bg-yellow-500/20' : ''} transition-colors`}>
                                         <td className="w-6 text-right pr-3 text-slate-600 border-r border-slate-700/50">{i + 1}</td>

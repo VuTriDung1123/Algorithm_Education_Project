@@ -1,21 +1,81 @@
 import { TreeNodeData, DSAnimationStep } from './types';
 
-const generateId = () => Math.random().toString(36).substr(2, 9);
+export const MIN_AVL_VALUE = -999;
+export const MAX_AVL_VALUE = 999;
+export const MAX_AVL_NODES = 15;
 
-function recalculateCoordinates(tree: TreeNodeData[], rootId: string, x: number, y: number, depth: number) {
-    const rootIdx = tree.findIndex(n => n.id === rootId);
-    if (rootIdx === -1) return;
-    
-    tree[rootIdx].x = x;
-    tree[rootIdx].y = y;
-    
-    const offset = 25 / Math.pow(2, depth);
-    
-    if (tree[rootIdx].left) {
-        recalculateCoordinates(tree, tree[rootIdx].left as string, x - offset, y + 70, depth + 1);
+const generateId = () => Math.random().toString(36).slice(2, 11);
+
+function isValidAVLValue(value: number): boolean {
+    return Number.isSafeInteger(value) && value >= MIN_AVL_VALUE && value <= MAX_AVL_VALUE;
+}
+
+function cloneTree(tree: TreeNodeData[]): TreeNodeData[] {
+    return tree.map(node => ({
+        ...node,
+        children: node.children ? [...node.children] : undefined,
+        auxiliary: node.auxiliary ? { ...node.auxiliary } : undefined,
+    }));
+}
+
+function resetNodeStates(tree: TreeNodeData[]): void {
+    for (const node of tree) {
+        node.state = 'DEFAULT';
     }
-    if (tree[rootIdx].right) {
-        recalculateCoordinates(tree, tree[rootIdx].right as string, x + offset, y + 70, depth + 1);
+}
+
+function findRootId(tree: TreeNodeData[]): string | null {
+    if (tree.length === 0) return null;
+    const childIds = new Set<string>();
+    for (const node of tree) {
+        if (node.left) childIds.add(node.left);
+        if (node.right) childIds.add(node.right);
+    }
+    const root =
+        tree.find(n => n.isVisible && !childIds.has(n.id)) ??
+        tree.find(n => !childIds.has(n.id));
+    return root ? root.id : tree[0].id;
+}
+
+function recalculateCoordinates(tree: TreeNodeData[], rootId: string | null): void {
+    if (!rootId || tree.length === 0) return;
+
+    const nodeMap = new Map<string, TreeNodeData>();
+    for (const node of tree) {
+        nodeMap.set(node.id, node);
+    }
+
+    const ordered: { node: TreeNodeData; depth: number }[] = [];
+    const visited = new Set<string>();
+
+    function inOrder(id: string | null | undefined, depth: number): void {
+        if (!id || visited.has(id)) return;
+        const node = nodeMap.get(id);
+        if (!node) return;
+        visited.add(id);
+        inOrder(node.left, depth + 1);
+        ordered.push({ node, depth });
+        inOrder(node.right, depth + 1);
+    }
+
+    inOrder(rootId, 0);
+
+    const count = ordered.length;
+    if (count === 0) return;
+
+    if (count === 1) {
+        ordered[0].node.x = 50;
+        ordered[0].node.y = 40;
+        return;
+    }
+
+    const step = Math.min(20, 84 / (count - 1));
+    const totalWidth = step * (count - 1);
+    const startX = 50 - totalWidth / 2;
+
+    for (let i = 0; i < count; i++) {
+        ordered[i].node.x = startX + i * step;
+        ordered[i].node.y = 40 + ordered[i].depth * 70;
     }
 }
 
@@ -23,7 +83,8 @@ function getHeight(tree: TreeNodeData[], nodeId: string | undefined | null): num
     if (!nodeId) return 0;
     const node = tree.find(n => n.id === nodeId);
     if (!node) return 0;
-    return (node.auxiliary?.height as number) || 1;
+    const h = node.auxiliary?.height;
+    return typeof h === 'number' && Number.isFinite(h) ? h : 1;
 }
 
 function getBalance(tree: TreeNodeData[], nodeId: string | undefined | null): number {
@@ -33,194 +94,419 @@ function getBalance(tree: TreeNodeData[], nodeId: string | undefined | null): nu
     return getHeight(tree, node.left) - getHeight(tree, node.right);
 }
 
-function updateHeight(tree: TreeNodeData[], nodeId: string | undefined | null) {
+function updateHeight(tree: TreeNodeData[], nodeId: string | undefined | null): void {
     if (!nodeId) return;
     const node = tree.find(n => n.id === nodeId);
     if (!node) return;
-    node.auxiliary = { ...node.auxiliary, height: 1 + Math.max(getHeight(tree, node.left), getHeight(tree, node.right)) };
+    const leftHeight = getHeight(tree, node.left);
+    const rightHeight = getHeight(tree, node.right);
+    node.auxiliary = {
+        ...node.auxiliary,
+        height: 1 + Math.max(leftHeight, rightHeight),
+        balanceFactor: leftHeight - rightHeight,
+    };
+}
+
+function rightRotate(tree: TreeNodeData[], yId: string): string {
+    const yNode = tree.find(n => n.id === yId);
+    if (!yNode || !yNode.left) return yId;
+    const xId = yNode.left;
+    const xNode = tree.find(n => n.id === xId);
+    if (!xNode) return yId;
+
+    const T2Id = xNode.right ?? null;
+
+    xNode.right = yId;
+    yNode.left = T2Id;
+
+    updateHeight(tree, yId);
+    updateHeight(tree, xId);
+
+    return xId;
+}
+
+function leftRotate(tree: TreeNodeData[], xId: string): string {
+    const xNode = tree.find(n => n.id === xId);
+    if (!xNode || !xNode.right) return xId;
+    const yId = xNode.right;
+    const yNode = tree.find(n => n.id === yId);
+    if (!yNode) return xId;
+
+    const T2Id = yNode.left ?? null;
+
+    yNode.left = xId;
+    xNode.right = T2Id;
+
+    updateHeight(tree, xId);
+    updateHeight(tree, yId);
+
+    return yId;
+}
+
+function attachRotatedRoot(
+    tree: TreeNodeData[],
+    parentId: string | null,
+    oldNodeId: string,
+    newRootId: string
+): void {
+    if (!parentId) return;
+    const parentNode = tree.find(n => n.id === parentId);
+    if (!parentNode) return;
+    if (parentNode.left === oldNodeId) {
+        parentNode.left = newRootId;
+    } else if (parentNode.right === oldNodeId) {
+        parentNode.right = newRootId;
+    }
 }
 
 export function* generateAVLInsert(
     currentTree: TreeNodeData[],
     value: number
 ): Generator<DSAnimationStep> {
-    let tree = JSON.parse(JSON.stringify(currentTree)) as TreeNodeData[];
-    
-    // Tìm root hiện tại
-    let rootNode = tree.find(n => n.y === 40);
-    let rootId = rootNode?.id;
+    const tree = cloneTree(currentTree);
+    resetNodeStates(tree);
+
+    if (!isValidAVLValue(value)) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Invalid value. Please enter an integer between ${MIN_AVL_VALUE} and ${MAX_AVL_VALUE}.`,
+            auxiliary: { code: 'INSERT' },
+        };
+        return;
+    }
+
+    if (tree.length >= MAX_AVL_NODES) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `AVL Tree has reached the maximum capacity of ${MAX_AVL_NODES} nodes. Reset to insert more.`,
+            auxiliary: { code: 'INSERT' },
+        };
+        return;
+    }
+
+    let rootId = findRootId(tree);
 
     if (!rootId) {
-        yield { arrayState: [], treeState: tree, message: "Tree is empty. Creating root node.", codeLine: 3, auxiliary: { code: 'INSERT' } };
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Tree is empty. Creating root node.',
+            codeLine: 2,
+            auxiliary: { code: 'INSERT' },
+        };
         const newNode: TreeNodeData = {
             id: `root-${generateId()}`,
             value,
             state: 'ACCESS',
             x: 50,
             y: 40,
+            left: null,
+            right: null,
             isVisible: true,
-            auxiliary: { height: 1 }
+            auxiliary: { height: 1, balanceFactor: 0 },
         };
         tree.push(newNode);
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Inserted ${value} as root.`, codeLine: 3, auxiliary: { code: 'INSERT' } };
-        tree[0].state = 'DEFAULT';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Created root node ${value} (height = 1).`,
+            codeLine: 3,
+            auxiliary: { code: 'INSERT' },
+        };
+        resetNodeStates(tree);
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Inserted ${value} as root.`,
+            codeLine: 25,
+            auxiliary: { code: 'INSERT' },
+        };
         return;
     }
 
-    // Đệ quy ảo bằng generator
-    let path: string[] = [];
-    let currentId: string | undefined | null = rootId;
-    
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Starting insertion of ${value}...`, codeLine: 1, auxiliary: { code: 'INSERT' } };
+    const path: string[] = [];
+    let currentId: string | null | undefined = rootId;
 
-    // B1: BST Insert
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Starting insertion of ${value}...`,
+        codeLine: 1,
+        auxiliary: { code: 'INSERT' },
+    };
+
+    // Step 1: Standard BST Insert
     while (currentId) {
-        const idx: number = tree.findIndex(n => n.id === currentId);
-        tree[idx].state = 'SELECTED';
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Comparing with ${tree[idx].value}...`, codeLine: 4, auxiliary: { code: 'INSERT' } };
-        
+        const currNode = tree.find(n => n.id === currentId);
+        if (!currNode) break;
+
+        currNode.state = 'SELECTED';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Comparing ${value} with ${currNode.value}...`,
+            codeLine: 4,
+            auxiliary: { code: 'INSERT' },
+        };
+
         path.push(currentId);
-        
-        if (value === tree[idx].value) {
-            tree[idx].state = 'FOUND';
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Value ${value} already exists!`, codeLine: 9, auxiliary: { code: 'INSERT' } };
-            tree[idx].state = 'DEFAULT';
+
+        if (value === currNode.value) {
+            currNode.state = 'FOUND';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Value ${value} already exists in AVL Tree!`,
+                codeLine: 9,
+                auxiliary: { code: 'INSERT' },
+            };
+            resetNodeStates(tree);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Skipped insert: ${value} already exists in AVL Tree.`,
+                codeLine: 9,
+                auxiliary: { code: 'INSERT' },
+            };
             return;
         }
 
-        tree[idx].state = 'DEFAULT';
-        
-        if (value < (tree[idx].value as number)) {
-            if (!tree[idx].left) {
+        if (value < (currNode.value as number)) {
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `${value} < ${currNode.value}. Going left.`,
+                codeLine: 5,
+                auxiliary: { code: 'INSERT' },
+            };
+            currNode.state = 'DEFAULT';
+
+            if (!currNode.left) {
                 const newNode: TreeNodeData = {
-                    id: `node-${generateId()}`, value, state: 'ACCESS',
-                    x: 0, y: 0, isVisible: true, auxiliary: { height: 1 }
+                    id: `node-${generateId()}`,
+                    value,
+                    state: 'ACCESS',
+                    x: currNode.x,
+                    y: currNode.y + 70,
+                    left: null,
+                    right: null,
+                    isVisible: true,
+                    auxiliary: { height: 1, balanceFactor: 0 },
                 };
-                tree[idx].left = newNode.id;
+                currNode.left = newNode.id;
                 tree.push(newNode);
                 path.push(newNode.id);
                 break;
             }
-            currentId = tree[idx].left;
+            currentId = currNode.left;
         } else {
-            if (!tree[idx].right) {
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `${value} > ${currNode.value}. Going right.`,
+                codeLine: 7,
+                auxiliary: { code: 'INSERT' },
+            };
+            currNode.state = 'DEFAULT';
+
+            if (!currNode.right) {
                 const newNode: TreeNodeData = {
-                    id: `node-${generateId()}`, value, state: 'ACCESS',
-                    x: 0, y: 0, isVisible: true, auxiliary: { height: 1 }
+                    id: `node-${generateId()}`,
+                    value,
+                    state: 'ACCESS',
+                    x: currNode.x,
+                    y: currNode.y + 70,
+                    left: null,
+                    right: null,
+                    isVisible: true,
+                    auxiliary: { height: 1, balanceFactor: 0 },
                 };
-                tree[idx].right = newNode.id;
+                currNode.right = newNode.id;
                 tree.push(newNode);
                 path.push(newNode.id);
                 break;
             }
-            currentId = tree[idx].right;
+            currentId = currNode.right;
         }
     }
-    
-    recalculateCoordinates(tree, rootId, 50, 40, 0);
-    
-    const insertedIdx = tree.findIndex(n => n.id === path[path.length - 1]);
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Inserted ${value}. Now rebalancing...`, codeLine: 5, auxiliary: { code: 'INSERT' } };
-    tree[insertedIdx].state = 'DEFAULT';
 
-    // B2: Backtrack and Rebalance
+    recalculateCoordinates(tree, rootId);
+
+    const insertedId = path[path.length - 1];
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Inserted ${value}. Now backtracking to update heights and rebalance...`,
+        codeLine: 3,
+        auxiliary: { code: 'INSERT' },
+    };
+
+    const insertedNode = tree.find(n => n.id === insertedId);
+    if (insertedNode) insertedNode.state = 'DEFAULT';
+
+    // Step 2: Backtrack and Rebalance
     for (let i = path.length - 2; i >= 0; i--) {
         const nodeId = path[i];
-        let idx = tree.findIndex(n => n.id === nodeId);
-        
+        const parentId = i > 0 ? path[i - 1] : null;
+        const currNode = tree.find(n => n.id === nodeId);
+        if (!currNode) continue;
+
         updateHeight(tree, nodeId);
-        let balance = getBalance(tree, nodeId);
-        
-        tree[idx].state = 'ACCESS';
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Checking balance of Node ${tree[idx].value}. Balance = ${balance}`, codeLine: 12, auxiliary: { code: 'INSERT' } };
-        
-        if (balance > 1) { // Left Heavy
-            const leftChild = tree.find(n => n.id === tree[idx].left);
-            if (value < (leftChild?.value as number)) { // Left Left
-                yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Left-Left case. Right Rotating...`, codeLine: 15, auxiliary: { code: 'INSERT' } };
-                // Right Rotate
+        const balance = getBalance(tree, nodeId);
+        const nodeHeight = getHeight(tree, nodeId);
+
+        currNode.state = 'ACCESS';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Checking Node ${currNode.value}: height = ${nodeHeight}, balance = ${balance}.`,
+            codeLine: 12,
+            auxiliary: { code: 'INSERT' },
+        };
+
+        if (balance > 1) {
+            const leftChild = tree.find(n => n.id === currNode.left);
+            if (leftChild && value < (leftChild.value as number)) {
+                // Left-Left (LL) -> Single Right Rotation
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Left-Left (LL) imbalance at Node ${currNode.value} (balance = ${balance}). Performing Right Rotation...`,
+                    codeLine: 15,
+                    auxiliary: { code: 'INSERT' },
+                };
+
                 const newRootId = rightRotate(tree, nodeId);
-                if (i === 0) rootId = newRootId;
-                else {
-                    const parentIdx = tree.findIndex(n => n.id === path[i-1]);
-                    if (tree[parentIdx].left === nodeId) tree[parentIdx].left = newRootId;
-                    else tree[parentIdx].right = newRootId;
-                }
-            } else { // Left Right
-                yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Left-Right case. Left-Right Rotating...`, codeLine: 19, auxiliary: { code: 'INSERT' } };
-                tree[idx].left = leftRotate(tree, tree[idx].left as string);
+                if (parentId === null) rootId = newRootId;
+                else attachRotatedRoot(tree, parentId, nodeId, newRootId);
+
+                recalculateCoordinates(tree, rootId);
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: 'Right Rotation complete (Left-Left case).',
+                    codeLine: 8,
+                    auxiliary: { code: 'ROTATE_RIGHT' },
+                };
+            } else if (leftChild) {
+                // Left-Right (LR) -> Left Rotate left child, then Right Rotate node
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Left-Right (LR) imbalance at Node ${currNode.value} (balance = ${balance}). Step 1: Left Rotating Node ${leftChild.value}...`,
+                    codeLine: 19,
+                    auxiliary: { code: 'INSERT' },
+                };
+
+                currNode.left = leftRotate(tree, leftChild.id);
+                recalculateCoordinates(tree, rootId);
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Left-Right (LR) Step 1 complete: Left Rotation on Node ${leftChild.value} done.`,
+                    codeLine: 8,
+                    auxiliary: { code: 'ROTATE_LEFT' },
+                };
+
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Left-Right (LR) Step 2: Right Rotating Node ${currNode.value}...`,
+                    codeLine: 20,
+                    auxiliary: { code: 'INSERT' },
+                };
+
                 const newRootId = rightRotate(tree, nodeId);
-                if (i === 0) rootId = newRootId;
-                else {
-                    const parentIdx = tree.findIndex(n => n.id === path[i-1]);
-                    if (tree[parentIdx].left === nodeId) tree[parentIdx].left = newRootId;
-                    else tree[parentIdx].right = newRootId;
-                }
+                if (parentId === null) rootId = newRootId;
+                else attachRotatedRoot(tree, parentId, nodeId, newRootId);
+
+                recalculateCoordinates(tree, rootId);
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: 'Left-Right (LR) Rotation complete.',
+                    codeLine: 8,
+                    auxiliary: { code: 'ROTATE_RIGHT' },
+                };
             }
-            recalculateCoordinates(tree, rootId, 50, 40, 0);
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Rotation done.`, codeLine: 16, auxiliary: { code: 'ROTATE_RIGHT' } };
-        } else if (balance < -1) { // Right Heavy
-            const rightChild = tree.find(n => n.id === tree[idx].right);
-            if (value > (rightChild?.value as number)) { // Right Right
-                yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Right-Right case. Left Rotating...`, codeLine: 17, auxiliary: { code: 'INSERT' } };
+        } else if (balance < -1) {
+            const rightChild = tree.find(n => n.id === currNode.right);
+            if (rightChild && value > (rightChild.value as number)) {
+                // Right-Right (RR) -> Single Left Rotation
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Right-Right (RR) imbalance at Node ${currNode.value} (balance = ${balance}). Performing Left Rotation...`,
+                    codeLine: 17,
+                    auxiliary: { code: 'INSERT' },
+                };
+
                 const newRootId = leftRotate(tree, nodeId);
-                if (i === 0) rootId = newRootId;
-                else {
-                    const parentIdx = tree.findIndex(n => n.id === path[i-1]);
-                    if (tree[parentIdx].left === nodeId) tree[parentIdx].left = newRootId;
-                    else tree[parentIdx].right = newRootId;
-                }
-            } else { // Right Left
-                yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Right-Left case. Right-Left Rotating...`, codeLine: 22, auxiliary: { code: 'INSERT' } };
-                tree[idx].right = rightRotate(tree, tree[idx].right as string);
+                if (parentId === null) rootId = newRootId;
+                else attachRotatedRoot(tree, parentId, nodeId, newRootId);
+
+                recalculateCoordinates(tree, rootId);
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: 'Left Rotation complete (Right-Right case).',
+                    codeLine: 8,
+                    auxiliary: { code: 'ROTATE_LEFT' },
+                };
+            } else if (rightChild) {
+                // Right-Left (RL) -> Right Rotate right child, then Left Rotate node
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Right-Left (RL) imbalance at Node ${currNode.value} (balance = ${balance}). Step 1: Right Rotating Node ${rightChild.value}...`,
+                    codeLine: 22,
+                    auxiliary: { code: 'INSERT' },
+                };
+
+                currNode.right = rightRotate(tree, rightChild.id);
+                recalculateCoordinates(tree, rootId);
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Right-Left (RL) Step 1 complete: Right Rotation on Node ${rightChild.value} done.`,
+                    codeLine: 8,
+                    auxiliary: { code: 'ROTATE_RIGHT' },
+                };
+
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: `Right-Left (RL) Step 2: Left Rotating Node ${currNode.value}...`,
+                    codeLine: 23,
+                    auxiliary: { code: 'INSERT' },
+                };
+
                 const newRootId = leftRotate(tree, nodeId);
-                if (i === 0) rootId = newRootId;
-                else {
-                    const parentIdx = tree.findIndex(n => n.id === path[i-1]);
-                    if (tree[parentIdx].left === nodeId) tree[parentIdx].left = newRootId;
-                    else tree[parentIdx].right = newRootId;
-                }
+                if (parentId === null) rootId = newRootId;
+                else attachRotatedRoot(tree, parentId, nodeId, newRootId);
+
+                recalculateCoordinates(tree, rootId);
+                yield {
+                    arrayState: [],
+                    treeState: cloneTree(tree),
+                    message: 'Right-Left (RL) Rotation complete.',
+                    codeLine: 8,
+                    auxiliary: { code: 'ROTATE_LEFT' },
+                };
             }
-            recalculateCoordinates(tree, rootId, 50, 40, 0);
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Rotation done.`, codeLine: 23, auxiliary: { code: 'ROTATE_LEFT' } };
         }
 
-        // Must re-find idx because positions might have changed
-        idx = tree.findIndex(n => n.id === nodeId);
-        if (idx !== -1) tree[idx].state = 'DEFAULT';
+        currNode.state = 'DEFAULT';
     }
 
-    yield { arrayState: [], treeState: tree, message: `Done.` };
-}
-
-function rightRotate(tree: TreeNodeData[], yId: string): string {
-    const yIdx = tree.findIndex(n => n.id === yId);
-    const xId = tree[yIdx].left as string;
-    const xIdx = tree.findIndex(n => n.id === xId);
-    
-    const T2Id = tree[xIdx].right;
-    
-    tree[xIdx].right = yId;
-    tree[yIdx].left = T2Id;
-    
-    updateHeight(tree, yId);
-    updateHeight(tree, xId);
-    
-    return xId;
-}
-
-function leftRotate(tree: TreeNodeData[], xId: string): string {
-    const xIdx = tree.findIndex(n => n.id === xId);
-    const yId = tree[xIdx].right as string;
-    const yIdx = tree.findIndex(n => n.id === yId);
-    
-    const T2Id = tree[yIdx].left;
-    
-    tree[yIdx].left = xId;
-    tree[xIdx].right = T2Id;
-    
-    updateHeight(tree, xId);
-    updateHeight(tree, yId);
-    
-    return yId;
+    resetNodeStates(tree);
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Inserted ${value} and balanced AVL Tree.`,
+        codeLine: 25,
+        auxiliary: { code: 'INSERT' },
+    };
 }

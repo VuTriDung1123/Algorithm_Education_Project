@@ -1,160 +1,501 @@
 import { TreeNodeData, DSAnimationStep } from './types';
 
-const generateId = () => Math.random().toString(36).substr(2, 9);
+export const MAX_WORD_LENGTH = 20;
+export const MAX_TRIE_NODES = 60;
 
-function recalculateTrie(tree: TreeNodeData[], rootId: string, leftBound: number, rightBound: number, depth: number) {
-    const rootIdx = tree.findIndex(n => n.id === rootId);
-    if (rootIdx === -1) return;
-    
-    tree[rootIdx].x = (leftBound + rightBound) / 2;
-    tree[rootIdx].y = 40 + depth * 70;
-    
-    const children = tree[rootIdx].children || [];
-    if (children.length > 0) {
-        // Sort children alphabetically by their value for standard Trie look
-        children.sort((a, b) => {
-            const valA = tree.find(n => n.id === a)?.value as string || '';
-            const valB = tree.find(n => n.id === b)?.value as string || '';
+const generateId = () => Math.random().toString(36).slice(2, 11);
+
+function cloneTree(tree: TreeNodeData[]): TreeNodeData[] {
+    return tree.map(node => ({
+        ...node,
+        children: node.children ? [...node.children] : undefined,
+        auxiliary: node.auxiliary ? { ...node.auxiliary } : undefined,
+    }));
+}
+
+function resetNodeStates(tree: TreeNodeData[]): void {
+    for (const node of tree) {
+        node.state = 'DEFAULT';
+    }
+}
+
+function buildNodeMap(tree: TreeNodeData[]): Map<string, TreeNodeData> {
+    const map = new Map<string, TreeNodeData>();
+    for (const node of tree) {
+        map.set(node.id, node);
+    }
+    return map;
+}
+
+function findChildByChar(
+    node: TreeNodeData,
+    char: string,
+    nodeMap: Map<string, TreeNodeData>
+): TreeNodeData | undefined {
+    const childrenIds = node.children ?? [];
+    for (const childId of childrenIds) {
+        const child = nodeMap.get(childId);
+        if (child && child.value === char) {
+            return child;
+        }
+    }
+    return undefined;
+}
+
+function recalculateTrie(tree: TreeNodeData[], rootId: string): void {
+    const nodeMap = buildNodeMap(tree);
+    if (!nodeMap.has(rootId)) return;
+
+    const leafCounts = new Map<string, number>();
+    const countVisited = new Set<string>();
+
+    function computeLeafCount(nodeId: string): number {
+        if (countVisited.has(nodeId)) return 1;
+        const node = nodeMap.get(nodeId);
+        if (!node) return 0;
+        countVisited.add(nodeId);
+
+        const validChildren = (node.children ?? []).filter(cid => nodeMap.has(cid));
+        validChildren.sort((a, b) => {
+            const valA = String(nodeMap.get(a)?.value ?? '');
+            const valB = String(nodeMap.get(b)?.value ?? '');
             return valA.localeCompare(valB);
         });
-        tree[rootIdx].children = children; // save sorted back
-        
-        const segment = (rightBound - leftBound) / children.length;
-        children.forEach((childId, i) => {
-            recalculateTrie(tree, childId, leftBound + i * segment, leftBound + (i + 1) * segment, depth + 1);
-        });
+        node.children = validChildren;
+
+        if (validChildren.length === 0) {
+            leafCounts.set(nodeId, 1);
+            return 1;
+        }
+
+        let total = 0;
+        for (const childId of validChildren) {
+            total += computeLeafCount(childId);
+        }
+        const result = Math.max(1, total);
+        leafCounts.set(nodeId, result);
+        return result;
     }
+
+    computeLeafCount(rootId);
+
+    const layoutVisited = new Set<string>();
+
+    function assignCoordinates(nodeId: string, leftBound: number, rightBound: number, depth: number): void {
+        if (layoutVisited.has(nodeId)) return;
+        const node = nodeMap.get(nodeId);
+        if (!node) return;
+        layoutVisited.add(nodeId);
+
+        node.x = (leftBound + rightBound) / 2;
+        node.y = 40 + depth * 70;
+
+        const children = node.children ?? [];
+        if (children.length === 0) return;
+
+        const totalWeight = children.reduce((sum, cid) => sum + (leafCounts.get(cid) ?? 1), 0);
+        const safeTotal = totalWeight > 0 ? totalWeight : children.length;
+        let cursor = leftBound;
+
+        for (const childId of children) {
+            const weight = leafCounts.get(childId) ?? 1;
+            const span = ((rightBound - leftBound) * weight) / safeTotal;
+            assignCoordinates(childId, cursor, cursor + span, depth + 1);
+            cursor += span;
+        }
+    }
+
+    assignCoordinates(rootId, 6, 94, 0);
+}
+
+function countNewNodesNeeded(tree: TreeNodeData[], chars: string[]): number {
+    if (tree.length === 0) {
+        // 1 for root + all characters in the word
+        return 1 + chars.length;
+    }
+
+    const nodeMap = buildNodeMap(tree);
+    let current = nodeMap.get('root');
+    if (!current) {
+        return 1 + chars.length;
+    }
+
+    for (let i = 0; i < chars.length; i++) {
+        const next = findChildByChar(current, chars[i], nodeMap);
+        if (!next) {
+            return chars.length - i;
+        }
+        current = next;
+    }
+
+    return 0;
 }
 
 export function* generateTrieInsert(
     currentTree: TreeNodeData[],
     word: string
 ): Generator<DSAnimationStep> {
-    let tree = JSON.parse(JSON.stringify(currentTree)) as TreeNodeData[];
-    
-    if (tree.length === 0) {
-        tree.push({
-            id: `root`,
-            value: `*`,
+    const tree = cloneTree(currentTree);
+    resetNodeStates(tree);
+
+    const cleanWord = word.trim().toLowerCase();
+    const chars = Array.from(cleanWord);
+
+    if (chars.length === 0) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Please enter a non-empty word.',
+            auxiliary: { succeeded: false },
+        };
+        return;
+    }
+
+    if (chars.length > MAX_WORD_LENGTH) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Word exceeds maximum length of ${MAX_WORD_LENGTH} characters.`,
+            auxiliary: { succeeded: false },
+        };
+        return;
+    }
+
+    const neededNodes = countNewNodesNeeded(tree, chars);
+    if (tree.length + neededNodes > MAX_TRIE_NODES) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Cannot insert "${cleanWord}": maximum limit of ${MAX_TRIE_NODES} Trie nodes would be exceeded.`,
+            auxiliary: { succeeded: false },
+        };
+        return;
+    }
+
+    const nodeMap = buildNodeMap(tree);
+    let rootNode = nodeMap.get('root');
+    if (!rootNode) {
+        rootNode = {
+            id: 'root',
+            value: '*',
             state: 'DEFAULT',
             x: 50,
             y: 40,
             children: [],
-            isVisible: true
-        });
+            isVisible: true,
+        };
+        tree.push(rootNode);
+        nodeMap.set('root', rootNode);
     }
 
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Inserting word: "${word}"`, codeLine: 1 };
-    
-    let currentId = 'root';
-    tree.find(n => n.id === currentId)!.state = 'SELECTED';
+    rootNode.state = 'SELECTED';
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Starting at root to insert "${cleanWord}"...`,
+        codeLine: 2,
+    };
 
-    for (let i = 0; i < word.length; i++) {
-        const char = word[i];
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Checking character '${char}'...`, codeLine: 3 };
-        
-        const currIdx = tree.findIndex(n => n.id === currentId);
-        const childrenIds = tree[currIdx].children || [];
-        
-        let foundChildId: string | null = null;
-        for (const childId of childrenIds) {
-            if (tree.find(n => n.id === childId)?.value === char) {
-                foundChildId = childId;
-                break;
-            }
+    let currentNode: TreeNodeData = rootNode;
+
+    for (const char of chars) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Checking character '${char}'...`,
+            codeLine: 4,
+        };
+
+        if (!currentNode.children) {
+            currentNode.children = [];
         }
-        
-        tree[currIdx].state = 'DEFAULT';
 
-        if (foundChildId) {
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `'${char}' exists. Moving to next node.`, codeLine: 6 };
-            currentId = foundChildId;
-            tree.find(n => n.id === currentId)!.state = 'SELECTED';
+        const foundChild = findChildByChar(currentNode, char, nodeMap);
+        currentNode.state = 'DEFAULT';
+
+        if (foundChild) {
+            currentNode = foundChild;
+            currentNode.state = 'SELECTED';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' exists. Moving to node '${char}'.`,
+                codeLine: 6,
+            };
         } else {
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `'${char}' not found. Creating new node.`, codeLine: 4 };
             const newNode: TreeNodeData = {
                 id: `node-${generateId()}`,
                 value: char,
                 state: 'ACCESS',
-                x: 0, y: 0,
+                x: currentNode.x,
+                y: currentNode.y + 70,
                 children: [],
-                isVisible: true
+                isVisible: true,
             };
             tree.push(newNode);
-            tree[currIdx].children!.push(newNode.id);
-            
-            recalculateTrie(tree, 'root', 0, 100, 0);
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Node '${char}' created.`, codeLine: 5 };
-            
-            newNode.state = 'DEFAULT';
-            currentId = newNode.id;
-            tree.find(n => n.id === currentId)!.state = 'SELECTED';
+            nodeMap.set(newNode.id, newNode);
+            currentNode.children.push(newNode.id);
+
+            recalculateTrie(tree, 'root');
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' not found. Created new node '${char}'.`,
+                codeLine: 5,
+            };
+
+            newNode.state = 'SELECTED';
+            currentNode = newNode;
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Moved to newly created node '${char}'.`,
+                codeLine: 6,
+            };
         }
     }
-    
-    const finalIdx = tree.findIndex(n => n.id === currentId);
-    tree[finalIdx].auxiliary = { ...tree[finalIdx].auxiliary, isEnd: true };
-    tree[finalIdx].state = 'FOUND';
-    
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Finished inserting "${word}". Marked as EndOfWord.`, codeLine: 7 };
-    tree[finalIdx].state = 'DEFAULT';
-    yield { arrayState: [], treeState: tree, message: "Done." };
+
+    if (currentNode.id !== 'root') {
+        currentNode.auxiliary = { ...currentNode.auxiliary, isEnd: true };
+        currentNode.state = 'FOUND';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Finished inserting "${cleanWord}". Marked '${currentNode.value}' as EndOfWord.`,
+            codeLine: 7,
+        };
+    }
+
+    resetNodeStates(tree);
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Inserted "${cleanWord}" successfully.`,
+        auxiliary: { succeeded: true },
+    };
 }
 
 export function* generateTrieSearch(
     currentTree: TreeNodeData[],
     word: string
 ): Generator<DSAnimationStep> {
-    let tree = JSON.parse(JSON.stringify(currentTree)) as TreeNodeData[];
-    
-    if (tree.length === 0) {
-        yield { arrayState: [], treeState: tree, message: "Trie is empty.", codeLine: 2 };
+    const tree = cloneTree(currentTree);
+    resetNodeStates(tree);
+
+    const cleanWord = word.trim().toLowerCase();
+    const chars = Array.from(cleanWord);
+
+    if (chars.length === 0) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Please enter a non-empty word to search.',
+        };
         return;
     }
 
-    yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Searching for word: "${word}"`, codeLine: 1 };
-    
-    let currentId = 'root';
-    tree.find(n => n.id === currentId)!.state = 'SELECTED';
+    if (chars.length > MAX_WORD_LENGTH) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Word exceeds maximum length of ${MAX_WORD_LENGTH} characters.`,
+        };
+        return;
+    }
 
-    for (let i = 0; i < word.length; i++) {
-        const char = word[i];
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Checking character '${char}'...`, codeLine: 3 };
-        
-        const currIdx = tree.findIndex(n => n.id === currentId);
-        const childrenIds = tree[currIdx].children || [];
-        
-        let foundChildId: string | null = null;
-        for (const childId of childrenIds) {
-            if (tree.find(n => n.id === childId)?.value === char) {
-                foundChildId = childId;
-                break;
-            }
-        }
-        
-        tree[currIdx].state = 'DEFAULT';
+    const nodeMap = buildNodeMap(tree);
+    const rootNode = nodeMap.get('root');
 
-        if (foundChildId) {
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `'${char}' found. Moving down.`, codeLine: 6 };
-            currentId = foundChildId;
-            tree.find(n => n.id === currentId)!.state = 'SELECTED';
+    if (tree.length === 0 || !rootNode) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Trie is empty.',
+            codeLine: 2,
+        };
+        return;
+    }
+
+    rootNode.state = 'SELECTED';
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Starting search for word "${cleanWord}" at root...`,
+        codeLine: 3,
+    };
+
+    let currentNode: TreeNodeData = rootNode;
+
+    for (const char of chars) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Checking character '${char}'...`,
+            codeLine: 5,
+        };
+
+        const foundChild = findChildByChar(currentNode, char, nodeMap);
+
+        if (foundChild) {
+            currentNode.state = 'DEFAULT';
+            currentNode = foundChild;
+            currentNode.state = 'SELECTED';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' found. Moving down to '${char}'.`,
+                codeLine: 7,
+            };
         } else {
-            tree.find(n => n.id === currentId)!.state = 'DELETED';
-            yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `'${char}' not found. Word does not exist.`, codeLine: 5 };
-            tree.find(n => n.id === currentId)!.state = 'DEFAULT';
+            currentNode.state = 'DELETED';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' not found. Word "${cleanWord}" does not exist.`,
+                codeLine: 6,
+            };
+            resetNodeStates(tree);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Search complete: Word "${cleanWord}" not found.`,
+            };
             return;
         }
     }
-    
-    const finalIdx = tree.findIndex(n => n.id === currentId);
-    if (tree[finalIdx].auxiliary?.isEnd) {
-        tree[finalIdx].state = 'FOUND';
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Found end of word marker! Word "${word}" exists.`, codeLine: 7 };
+
+    if (currentNode.auxiliary?.isEnd) {
+        currentNode.state = 'FOUND';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Found EndOfWord marker! Word "${cleanWord}" exists.`,
+            codeLine: 8,
+        };
+        resetNodeStates(tree);
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Search complete: Word "${cleanWord}" exists in the Trie.`,
+        };
     } else {
-        tree[finalIdx].state = 'DELETED';
-        yield { arrayState: [], treeState: JSON.parse(JSON.stringify(tree)), message: `Reached end of search, but no EndOfWord marker. "${word}" is just a prefix.`, codeLine: 7 };
+        currentNode.state = 'DELETED';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Reached end of "${cleanWord}", but no EndOfWord marker. It is only a prefix.`,
+            codeLine: 8,
+        };
+        resetNodeStates(tree);
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Search complete: "${cleanWord}" is only a prefix, not a complete word.`,
+        };
     }
-    
-    tree[finalIdx].state = 'DEFAULT';
-    yield { arrayState: [], treeState: tree, message: "Done." };
+}
+
+export function* generateTrieStartsWith(
+    currentTree: TreeNodeData[],
+    prefix: string
+): Generator<DSAnimationStep> {
+    const tree = cloneTree(currentTree);
+    resetNodeStates(tree);
+
+    const cleanPrefix = prefix.trim().toLowerCase();
+    const chars = Array.from(cleanPrefix);
+
+    if (chars.length === 0) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Please enter a non-empty prefix.',
+        };
+        return;
+    }
+
+    if (chars.length > MAX_WORD_LENGTH) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Prefix exceeds maximum length of ${MAX_WORD_LENGTH} characters.`,
+        };
+        return;
+    }
+
+    const nodeMap = buildNodeMap(tree);
+    const rootNode = nodeMap.get('root');
+
+    if (tree.length === 0 || !rootNode) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Trie is empty.',
+            codeLine: 2,
+        };
+        return;
+    }
+
+    rootNode.state = 'SELECTED';
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Checking prefix "${cleanPrefix}" starting at root...`,
+        codeLine: 3,
+    };
+
+    let currentNode: TreeNodeData = rootNode;
+
+    for (const char of chars) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Checking character '${char}'...`,
+            codeLine: 5,
+        };
+
+        const foundChild = findChildByChar(currentNode, char, nodeMap);
+
+        if (foundChild) {
+            currentNode.state = 'DEFAULT';
+            currentNode = foundChild;
+            currentNode.state = 'SELECTED';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' found. Moving down to '${char}'.`,
+                codeLine: 7,
+            };
+        } else {
+            currentNode.state = 'DELETED';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' not found. No words start with "${cleanPrefix}".`,
+                codeLine: 6,
+            };
+            resetNodeStates(tree);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Prefix "${cleanPrefix}" not found in the Trie.`,
+            };
+            return;
+        }
+    }
+
+    currentNode.state = 'FOUND';
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `All characters matched! Prefix "${cleanPrefix}" exists.`,
+        codeLine: 8,
+    };
+
+    resetNodeStates(tree);
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Prefix "${cleanPrefix}" exists in the Trie.`,
+    };
 }
