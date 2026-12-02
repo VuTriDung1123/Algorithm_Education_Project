@@ -1,17 +1,19 @@
 import { AnimationStep } from './types';
 
-let comparisons = 0;
-let swaps = 0;
+interface SortCounts {
+  comparisons: number;
+  swaps: number;
+}
 
 function* partition(
   arr: number[],
   low: number,
   high: number,
-  sortedIndices: number[]
-): Generator<AnimationStep> {
-  // Chọn phần tử cuối cùng làm Pivot
+  sortedIndices: number[],
+  counts: SortCounts
+): Generator<AnimationStep, number> {
   const pivot = arr[high];
-  let i = low - 1; // Index của phần tử nhỏ hơn pivot
+  let i = low - 1;
 
   yield {
     type: 'PIVOT',
@@ -20,47 +22,46 @@ function* partition(
     sortedIndices: [...sortedIndices],
     message: `Partition [${low}...${high}]: Pick ${pivot} (at index ${high}) as PIVOT.`,
     variables: { left: low, right: high, pivotIdx: high, i, j: low },
-    counts: { comparisons, swaps }
+    counts: { comparisons: counts.comparisons, swaps: counts.swaps },
   };
 
   for (let j = low; j < high; j++) {
-    comparisons++;
-    
+    counts.comparisons++;
+
     yield {
       type: 'COMPARE',
-      indices: [j, high], // So sánh phần tử J với Pivot
+      indices: [j, high],
       arrayState: [...arr],
       sortedIndices: [...sortedIndices],
       message: `Compare: Is ${arr[j]} < Pivot (${pivot})?`,
       variables: { left: low, right: high, pivotIdx: high, i, j, compareVal1: arr[j], compareVal2: pivot },
-      counts: { comparisons, swaps }
+      counts: { comparisons: counts.comparisons, swaps: counts.swaps },
     };
 
     if (arr[j] < pivot) {
       i++;
-      // Swap arr[i] và arr[j]
-      const temp = arr[i];
-      arr[i] = arr[j];
-      arr[j] = temp;
-      swaps++;
+      const movedVal = arr[j];
+      const displacedVal = arr[i];
+      arr[i] = movedVal;
+      arr[j] = displacedVal;
+      counts.swaps++;
 
       yield {
         type: 'SWAP',
         indices: [i, j],
         arrayState: [...arr],
         sortedIndices: [...sortedIndices],
-        message: `Yes! ${temp} < ${pivot}. Move it to left partition (Swap index ${i} & ${j}).`,
+        message: `Yes! ${movedVal} < ${pivot}. Move it to left partition (Swap index ${i} & ${j}).`,
         variables: { left: low, right: high, pivotIdx: high, i, j },
-        counts: { comparisons, swaps }
+        counts: { comparisons: counts.comparisons, swaps: counts.swaps },
       };
     }
   }
 
-  // Đưa Pivot về đúng vị trí (i + 1)
   const temp = arr[i + 1];
   arr[i + 1] = arr[high];
   arr[high] = temp;
-  swaps++;
+  counts.swaps++;
 
   yield {
     type: 'SWAP',
@@ -69,83 +70,68 @@ function* partition(
     sortedIndices: [...sortedIndices],
     message: `Partition done. Move Pivot (${pivot}) to correct position ${i + 1}.`,
     variables: { left: low, right: high, pivotIdx: i + 1, i: i + 1 },
-    counts: { comparisons, swaps }
+    counts: { comparisons: counts.comparisons, swaps: counts.swaps },
   };
 
-  return i + 1; // Trả về vị trí pivot mới
+  return i + 1;
 }
 
 function* quickSortHelper(
   arr: number[],
   low: number,
   high: number,
-  sortedIndices: number[]
+  sortedIndices: number[],
+  counts: SortCounts
 ): Generator<AnimationStep> {
   if (low < high) {
-    // Partitioning Index
-    const piIterator = partition(arr, low, high, sortedIndices);
-    let piResult: IteratorResult<AnimationStep, number>;
-    
-    // Chạy generator con (partition) và yield từng bước
-    while (true) {
-        piResult = piIterator.next();
-        if (piResult.done) break;
-        yield piResult.value;
-    }
-    
-    const pi = piResult.value;
+    const pi = yield* partition(arr, low, high, sortedIndices, counts);
+    sortedIndices.push(pi);
 
-    // Đệ quy sắp xếp 2 bên
-    // Lưu ý: Sau khi partition xong, phần tử tại pi đã đứng đúng chỗ -> Có thể coi là sorted tạm thời
-    sortedIndices.push(pi); 
-    
-    yield* quickSortHelper(arr, low, pi - 1, sortedIndices);
-    yield* quickSortHelper(arr, pi + 1, high, sortedIndices);
+    yield* quickSortHelper(arr, low, pi - 1, sortedIndices, counts);
+    yield* quickSortHelper(arr, pi + 1, high, sortedIndices, counts);
   } else if (low === high) {
-      // Trường hợp mảng con có 1 phần tử -> Đã sort
-      sortedIndices.push(low);
-      yield {
-        type: 'SORTED',
-        indices: [low],
-        arrayState: [...arr],
-        sortedIndices: [...sortedIndices],
-        message: `Element at ${low} is sorted (single element).`,
-        variables: { left: low, right: high },
-        counts: { comparisons, swaps }
-      };
+    sortedIndices.push(low);
+    yield {
+      type: 'SORTED',
+      indices: [low],
+      arrayState: [...arr],
+      sortedIndices: [...sortedIndices],
+      message: `Element at ${low} is sorted (single element).`,
+      variables: { left: low, right: high },
+      counts: { comparisons: counts.comparisons, swaps: counts.swaps },
+    };
   }
 }
 
 export function generateQuickSortTimeline(initialArray: number[]): AnimationStep[] {
   const arr = [...initialArray];
-  comparisons = 0;
-  swaps = 0;
-  const generator = quickSortHelper(arr, 0, arr.length - 1, []);
+  const counts: SortCounts = { comparisons: 0, swaps: 0 };
   const timeline: AnimationStep[] = [];
 
   timeline.push({
-    type: 'PIVOT', // Dùng type này để init
+    type: 'INIT',
     indices: [],
     arrayState: [...initialArray],
     sortedIndices: [],
-    message: "Ready to start Quick Sort...",
-    variables: { left: 0, right: arr.length - 1 },
-    counts: { comparisons: 0, swaps: 0 }
+    message: 'Ready to start Quick Sort...',
+    variables: arr.length > 0 ? { left: 0, right: arr.length - 1 } : {},
+    counts: { comparisons: 0, swaps: 0 },
   });
 
-  for (const step of generator) {
-    timeline.push(step);
+  if (arr.length > 0) {
+    for (const step of quickSortHelper(arr, 0, arr.length - 1, [], counts)) {
+      timeline.push(step);
+    }
   }
 
-  // Final step
   timeline.push({
     type: 'SORTED',
     indices: [],
     arrayState: [...arr],
     sortedIndices: Array.from({ length: arr.length }, (_, i) => i),
-    message: "Quick Sort Completed!",
+    message: 'Quick Sort Completed!',
     variables: {},
-    counts: { comparisons, swaps }
+    counts: { comparisons: counts.comparisons, swaps: counts.swaps },
   });
 
   return timeline;

@@ -1,46 +1,57 @@
 import { AnimationStep } from './types';
 
-// Cấu hình số lượng thùng
 const BUCKET_COUNT = 5;
-const MAX_VAL = 100; // Giả sử max value là 100 để chia range cho đẹp
+const MAX_VAL = 100;
+const BUCKET_WIDTH = 20;
+const BUCKET_RANGES = ['0-19', '20-39', '40-59', '60-79', '80-100'];
 
-function getBucketIndex(value: number): number {
-  // Công thức: floor( 5 * value / 100 )
-  // Ví dụ: value 99 -> index 4. value 5 -> index 0.
-  const idx = Math.floor((BUCKET_COUNT * value) / (MAX_VAL + 1));
-  return Math.min(idx, BUCKET_COUNT - 1); // Clamp
+function sanitizeBucketArray(input: number[]): number[] {
+  return input.map((v) => {
+    if (!Number.isFinite(v)) return 0;
+    return Math.min(MAX_VAL, Math.max(0, Math.trunc(v)));
+  });
 }
 
-function* bucketSortGenerator(array: number[]): Generator<AnimationStep> {
-  const arr = [...array];
+function getBucketIndex(value: number): number {
+  const clamped = Math.min(MAX_VAL, Math.max(0, Number.isFinite(value) ? value : 0));
+  return Math.min(Math.floor(clamped / BUCKET_WIDTH), BUCKET_COUNT - 1);
+}
+
+function* bucketSortGenerator(rawArray: number[]): Generator<AnimationStep> {
+  const arr = sanitizeBucketArray(rawArray);
   const n = arr.length;
-  
-  // Init buckets
   const buckets: number[][] = Array.from({ length: BUCKET_COUNT }, () => []);
-  const bucketRanges = Array.from({ length: BUCKET_COUNT }, (_, i) => {
-    const start = Math.floor((i * (MAX_VAL + 1)) / BUCKET_COUNT);
-    const end = Math.floor(((i + 1) * (MAX_VAL + 1)) / BUCKET_COUNT) - 1;
-    return `${start}-${end}`;
-  });
 
   let moves = 0;
-  let comparisons = 0; // Dùng đếm lúc sort internal
+  let comparisons = 0;
 
-  // PHA 1: SCATTER (Phân phối)
+  if (n === 0) {
+    yield {
+      type: 'SORTED',
+      indices: [],
+      arrayState: [],
+      sortedIndices: [],
+      message: 'Array is empty. Nothing to sort.',
+      variables: { buckets: buckets.map((b) => [...b]), bucketRanges: BUCKET_RANGES },
+      counts: { comparisons: 0, swaps: 0 },
+    };
+    return;
+  }
+
   yield {
-    type: 'BUCKET_SCATTER',
+    type: 'INIT',
     indices: [],
     arrayState: [...arr],
     sortedIndices: [],
-    message: "Phase 1: Scatter elements into buckets based on ranges.",
-    variables: { buckets: JSON.parse(JSON.stringify(buckets)), bucketRanges },
-    counts: { comparisons, swaps: moves }
+    message: 'Phase 1: Scatter elements into buckets based on ranges.',
+    variables: { buckets: buckets.map((b) => [...b]), bucketRanges: BUCKET_RANGES },
+    counts: { comparisons, swaps: moves },
   };
 
   for (let i = 0; i < n; i++) {
     const val = arr[i];
     const bIdx = getBucketIndex(val);
-    
+
     buckets[bIdx].push(val);
     moves++;
 
@@ -49,39 +60,44 @@ function* bucketSortGenerator(array: number[]): Generator<AnimationStep> {
       indices: [i],
       arrayState: [...arr],
       sortedIndices: [],
-      message: `Value ${val} falls into range [${bucketRanges[bIdx]}] -> Bucket ${bIdx}.`,
-      variables: { val, activeBucket: bIdx, buckets: JSON.parse(JSON.stringify(buckets)), bucketRanges },
-      counts: { comparisons, swaps: moves }
+      message: `Value ${val} falls into range [${BUCKET_RANGES[bIdx]}] -> Bucket ${bIdx}.`,
+      variables: {
+        val,
+        activeBucket: bIdx,
+        buckets: buckets.map((b) => [...b]),
+        bucketRanges: BUCKET_RANGES,
+      },
+      counts: { comparisons, swaps: moves },
     };
   }
 
-  // PHA 2: SORT INTERNAL (Sắp xếp từng thùng)
   for (let i = 0; i < BUCKET_COUNT; i++) {
     if (buckets[i].length > 1) {
-      // Đơn giản hóa: Sort mảng con và update visual
-      // Trong thực tế sẽ dùng Insertion Sort, ở đây ta sort nhanh và báo hiệu
       buckets[i].sort((a, b) => {
-          comparisons++;
-          return a - b;
+        comparisons++;
+        return a - b;
       });
-      
+
       yield {
         type: 'BUCKET_SORT_INTERNAL',
         indices: [],
-        arrayState: [...arr], // Mảng chính chưa đổi
+        arrayState: [...arr],
         sortedIndices: [],
         message: `Phase 2: Sort Bucket ${i} (Insertion Sort internally).`,
-        variables: { activeBucket: i, buckets: JSON.parse(JSON.stringify(buckets)), bucketRanges },
-        counts: { comparisons, swaps: moves }
+        variables: {
+          activeBucket: i,
+          buckets: buckets.map((b) => [...b]),
+          bucketRanges: BUCKET_RANGES,
+        },
+        counts: { comparisons, swaps: moves },
       };
     }
   }
 
-  // PHA 3: GATHER (Gom lại)
   let k = 0;
   for (let i = 0; i < BUCKET_COUNT; i++) {
     while (buckets[i].length > 0) {
-      const val = buckets[i].shift()!; // Lấy phần tử đầu tiên (đã sort)
+      const val = buckets[i].shift()!;
       arr[k] = val;
       moves++;
 
@@ -89,10 +105,15 @@ function* bucketSortGenerator(array: number[]): Generator<AnimationStep> {
         type: 'BUCKET_GATHER',
         indices: [k],
         arrayState: [...arr],
-        sortedIndices: Array.from({ length: k + 1 }, (_, x) => x), // Đánh dấu sorted dần
+        sortedIndices: Array.from({ length: k + 1 }, (_, x) => x),
         message: `Phase 3: Gather ${val} from Bucket ${i} back to Array index ${k}.`,
-        variables: { val, activeBucket: i, buckets: JSON.parse(JSON.stringify(buckets)), bucketRanges },
-        counts: { comparisons, swaps: moves }
+        variables: {
+          val,
+          activeBucket: i,
+          buckets: buckets.map((b) => [...b]),
+          bucketRanges: BUCKET_RANGES,
+        },
+        counts: { comparisons, swaps: moves },
       };
       k++;
     }
@@ -103,31 +124,31 @@ function* bucketSortGenerator(array: number[]): Generator<AnimationStep> {
     indices: [],
     arrayState: [...arr],
     sortedIndices: Array.from({ length: n }, (_, x) => x),
-    message: "Bucket Sort Completed!",
-    variables: { buckets: Array.from({ length: BUCKET_COUNT }, () => []), bucketRanges },
-    counts: { comparisons, swaps: moves }
+    message: 'Bucket Sort Completed!',
+    variables: {
+      buckets: Array.from({ length: BUCKET_COUNT }, () => []),
+      bucketRanges: BUCKET_RANGES,
+    },
+    counts: { comparisons, swaps: moves },
   };
 }
 
 export function generateBucketSortTimeline(initialArray: number[]): AnimationStep[] {
-  const generator = bucketSortGenerator(initialArray);
+  const sanitized = sanitizeBucketArray(initialArray);
+  const generator = bucketSortGenerator(sanitized);
   const timeline: AnimationStep[] = [];
 
-  // Step init
-  const bucketRanges = Array.from({ length: BUCKET_COUNT }, (_, i) => {
-    const start = Math.floor((i * (MAX_VAL + 1)) / BUCKET_COUNT);
-    const end = Math.floor(((i + 1) * (MAX_VAL + 1)) / BUCKET_COUNT) - 1;
-    return `${start}-${end}`;
-  });
-
   timeline.push({
-    type: 'BUCKET_SCATTER',
+    type: 'INIT',
     indices: [],
-    arrayState: [...initialArray],
+    arrayState: [...sanitized],
     sortedIndices: [],
-    message: "Ready to start Bucket Sort...",
-    variables: { buckets: Array.from({ length: BUCKET_COUNT }, () => []), bucketRanges },
-    counts: { comparisons: 0, swaps: 0 }
+    message: 'Ready to start Bucket Sort...',
+    variables: {
+      buckets: Array.from({ length: BUCKET_COUNT }, () => []),
+      bucketRanges: BUCKET_RANGES,
+    },
+    counts: { comparisons: 0, swaps: 0 },
   });
 
   for (const step of generator) {

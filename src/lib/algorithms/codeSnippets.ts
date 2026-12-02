@@ -127,7 +127,7 @@ export const selectionSortCode: Record<Language, CodeSnippet> = {
     end if
   end for
 end procedure`,
-    highlight: { COMPARE: 5, SWAP: 9 }
+    highlight: { COMPARE: 5, SWAP: 10 }
   },
   'C++': {
     code: `void selectionSort(int arr[], int n) {
@@ -141,7 +141,7 @@ end procedure`,
             swap(arr[min_idx], arr[i]);
     }
 }`,
-    highlight: { COMPARE: 4, SWAP: 7 }
+    highlight: { COMPARE: 4, SWAP: 8 }
   },
   'C#': {
     code: `void SelectionSort(int[] arr) {
@@ -198,7 +198,7 @@ end procedure`,
         arr[i], arr[minIdx] = arr[minIdx], arr[i]
     }
 }`,
-    highlight: { COMPARE: 5, SWAP: 8 }
+    highlight: { COMPARE: 5, SWAP: 9 }
   }
 };
 
@@ -216,7 +216,7 @@ export const insertionSortCode: Record<Language, CodeSnippet> = {
     arr[j + 1] = key
   end for
 end procedure`,
-    highlight: { COMPARE: 4, SHIFT: 5, INSERT: 7 }
+    highlight: { COMPARE: 4, SHIFT: 5, INSERT: 8 }
   },
   'C++': {
     code: `void insertionSort(int arr[], int n) {
@@ -319,7 +319,7 @@ void mergeSort(int arr[], int l, int r) {
         merge(arr, l, m, r);
     }
 }`,
-    highlight: { COMPARE: 2, DIVIDE: 6, MERGE: 8, OVERWRITE: 2 }
+    highlight: { COMPARE: 1, DIVIDE: 5, MERGE: 8, OVERWRITE: 1 }
   },
   'C#': {
     code: `void MergeSort(int[] arr, int l, int r) {
@@ -352,7 +352,7 @@ void mergeSort(int arr[], int l, int r) {
         merge_sort(L)
         merge_sort(R)
         # merge logic here`,
-    highlight: { COMPARE: 7, DIVIDE: 2, MERGE: 6, OVERWRITE: 7 }
+    highlight: { COMPARE: 7, DIVIDE: 2, MERGE: 7, OVERWRITE: 7 }
   },
   'Go': {
     code: `func MergeSort(arr []int) []int {
@@ -385,7 +385,7 @@ procedure partition(arr, low, high):
       swap arr[i] with arr[j]
   swap arr[i + 1] with arr[high]
   return i + 1`,
-    highlight: { COMPARE: 12, SWAP: 14, PIVOT: 10 }
+    highlight: { COMPARE: 12, SWAP: 14, PIVOT: 9 }
   },
   'C++': {
     code: `int partition(int arr[], int low, int high) {
@@ -394,10 +394,10 @@ procedure partition(arr, low, high):
     for (int j = low; j <= high - 1; j++) {
         if (arr[j] < pivot) {
             i++;
-            swap(&arr[i], &arr[j]);
+            swap(arr[i], arr[j]);
         }
     }
-    swap(&arr[i + 1], &arr[high]);
+    swap(arr[i + 1], arr[high]);
     return (i + 1);
 }
 void quickSort(int arr[], int low, int high) {
@@ -407,7 +407,7 @@ void quickSort(int arr[], int low, int high) {
         quickSort(arr, pi + 1, high);
     }
 }`,
-    highlight: { COMPARE: 5, SWAP: 7, PIVOT: 2 }
+    highlight: { COMPARE: 4, SWAP: 6, PIVOT: 1 }
   },
   'C#': {
     code: `int Partition(int[] arr, int low, int high) {
@@ -425,7 +425,7 @@ void quickSort(int arr[], int low, int high) {
     return i + 1;
 }
 void QuickSort(int[] arr, int low, int high) { ... }`,
-    highlight: { COMPARE: 5, SWAP: 8, PIVOT: 2 }
+    highlight: { COMPARE: 4, SWAP: 7, PIVOT: 1 }
   },
   'Java': {
     code: `int partition(int arr[], int low, int high) {
@@ -440,7 +440,7 @@ void QuickSort(int[] arr, int low, int high) { ... }`,
     int temp = arr[i+1]; arr[i+1] = arr[high]; arr[high] = temp;
     return i + 1;
 }`,
-    highlight: { COMPARE: 5, SWAP: 7, PIVOT: 2 }
+    highlight: { COMPARE: 4, SWAP: 6, PIVOT: 1 }
   },
   'Python': {
     code: `def partition(arr, low, high):
@@ -458,7 +458,7 @@ def quick_sort(arr, low, high):
         pi = partition(arr, low, high)
         quick_sort(arr, low, pi - 1)
         quick_sort(arr, pi + 1, high)`,
-    highlight: { COMPARE: 5, SWAP: 7, PIVOT: 2 }
+    highlight: { COMPARE: 4, SWAP: 6, PIVOT: 1 }
   },
   'Go': {
     code: `func partition(arr []int, low, high int) int {
@@ -473,7 +473,7 @@ def quick_sort(arr, low, high):
     arr[i+1], arr[high] = arr[high], arr[i+1]
     return i + 1
 }`,
-    highlight: { COMPARE: 5, SWAP: 7, PIVOT: 2 }
+    highlight: { COMPARE: 4, SWAP: 6, PIVOT: 1 }
   }
 };
 
@@ -501,7 +501,7 @@ procedure heapify(arr, n, i):
   if largest != i:
     swap arr[i] with arr[largest]
     heapify(arr, n, largest)`,
-    highlight: { COMPARE: 19, SWAP: 22 } // Highlight dòng so sánh và swap trong heapify
+    highlight: { COMPARE: 15, SWAP: 18 } // Highlight dòng so sánh và swap trong heapify
   },
   'C++': {
     code: `void heapify(int arr[], int n, int i) {
@@ -522,7 +522,7 @@ void heapSort(int arr[], int n) {
         heapify(arr, i, 0);
     }
 }`,
-    highlight: { COMPARE: 5, SWAP: 8 }
+    highlight: { COMPARE: 4, SWAP: 7 }
   },
   'C#': {
     code: `void Heapify(int[] arr, int n, int i) {
@@ -537,7 +537,7 @@ void heapSort(int arr[], int n) {
     }
 }
 void HeapSort(int[] arr) { ... }`,
-    highlight: { COMPARE: 5, SWAP: 8 }
+    highlight: { COMPARE: 4, SWAP: 7 }
   },
   'Java': {
     code: `void heapify(int arr[], int n, int i) {
@@ -551,7 +551,7 @@ void HeapSort(int[] arr) { ... }`,
         heapify(arr, n, largest);
     }
 }`,
-    highlight: { COMPARE: 5, SWAP: 8 }
+    highlight: { COMPARE: 4, SWAP: 7 }
   },
   'Python': {
     code: `def heapify(arr, n, i):
@@ -563,7 +563,7 @@ void HeapSort(int[] arr) { ... }`,
     if largest != i:
         arr[i], arr[largest] = arr[largest], arr[i]
         heapify(arr, n, largest)`,
-    highlight: { COMPARE: 5, SWAP: 8 }
+    highlight: { COMPARE: 4, SWAP: 7 }
   },
   'Go': {
     code: `func heapify(arr []int, n int, i int) {
@@ -577,7 +577,7 @@ void HeapSort(int[] arr) { ... }`,
         heapify(arr, n, largest)
     }
 }`,
-    highlight: { COMPARE: 5, SWAP: 8 }
+    highlight: { COMPARE: 4, SWAP: 7 }
   }
 };
 
@@ -603,8 +603,10 @@ export const countingSortCode: Record<Language, CodeSnippet> = {
     val = arr[i]
     pos = count[val] - 1
     output[pos] = val
-    count[val]--`,
-    highlight: { COUNT: 7, ACCUMULATE: 11, PLACE: 17 } // Các dòng tương ứng
+    count[val]--
+  return output
+end procedure`,
+    highlight: { COUNT: 6, ACCUMULATE: 10, PLACE: 17 } // Các dòng tương ứng
   },
   'C++': {
     code: `void countingSort(vector<int>& arr) {
@@ -621,6 +623,7 @@ export const countingSortCode: Record<Language, CodeSnippet> = {
         output[count[arr[i]] - 1] = arr[i];
         count[arr[i]]--;
     }
+    arr = output;
 }`,
     highlight: { COUNT: 5, ACCUMULATE: 8, PLACE: 11 }
   },
@@ -639,6 +642,7 @@ export const countingSortCode: Record<Language, CodeSnippet> = {
         output[count[arr[i]] - 1] = arr[i];
         count[arr[i]]--;
     }
+    Array.Copy(output, arr, arr.Length);
 }`,
     highlight: { COUNT: 5, ACCUMULATE: 8, PLACE: 11 }
   },
@@ -657,6 +661,7 @@ export const countingSortCode: Record<Language, CodeSnippet> = {
         output[count[arr[i]] - 1] = arr[i];
         count[arr[i]]--;
     }
+    System.arraycopy(output, 0, arr, 0, arr.length);
 }`,
     highlight: { COUNT: 5, ACCUMULATE: 8, PLACE: 11 }
   },
@@ -673,7 +678,8 @@ export const countingSortCode: Record<Language, CodeSnippet> = {
 
     for i in range(len(arr)-1, -1, -1):
         output[count[arr[i]] - 1] = arr[i]
-        count[arr[i]] -= 1`,
+        count[arr[i]] -= 1
+    return output`,
     highlight: { COUNT: 5, ACCUMULATE: 8, PLACE: 11 }
   },
   'Go': {
@@ -690,6 +696,7 @@ export const countingSortCode: Record<Language, CodeSnippet> = {
         output[count[arr[i]]-1] = arr[i]
         count[arr[i]]--
     }
+    copy(arr, output)
 }`,
     highlight: { COUNT: 5, ACCUMULATE: 7, PLACE: 10 }
   }
@@ -712,11 +719,11 @@ export const radixSortCode: Record<Language, CodeSnippet> = {
     index = 0
     for i = 0 to 9:
       while buckets[i] is not empty:
-        arr[index++] = buckets[i].pop()
+        arr[index++] = buckets[i].shift()
     
     exp = exp * 10
 end procedure`,
-    highlight: { GET_DIGIT: 8, BUCKET_PUSH: 9, BUCKET_POP: 15 } // Các dòng tương ứng
+    highlight: { GET_DIGIT: 7, BUCKET_PUSH: 8, BUCKET_POP: 14 } // Các dòng tương ứng
   },
   'C++': {
     code: `void countSort(int arr[], int n, int exp) {
@@ -734,11 +741,10 @@ void radixSort(int arr[], int n) {
     code: `void RadixSort(int[] arr) {
     int max = arr.Max();
     for (int exp = 1; max / exp > 0; exp *= 10) {
-        // Scatter to buckets based on digit
-        // Gather back to array
+        CountSort(arr, exp);
     }
 }`,
-    highlight: { GET_DIGIT: 3, BUCKET_PUSH: 4, BUCKET_POP: 5 }
+    highlight: { GET_DIGIT: 2, BUCKET_PUSH: 3, BUCKET_POP: 3 }
   },
   'Java': {
     code: `void radixSort(int arr[], int n) {
@@ -746,16 +752,16 @@ void radixSort(int arr[], int n) {
     for (int exp = 1; m / exp > 0; exp *= 10)
         countSort(arr, n, exp);
 }`,
-    highlight: { GET_DIGIT: 3, BUCKET_PUSH: 4, BUCKET_POP: 4 }
+    highlight: { GET_DIGIT: 2, BUCKET_PUSH: 3, BUCKET_POP: 3 }
   },
   'Python': {
     code: `def radix_sort(arr):
     max1 = max(arr)
     exp = 1
-    while max1 / exp > 0:
+    while max1 // exp > 0:
         counting_sort(arr, exp)
         exp *= 10`,
-    highlight: { GET_DIGIT: 4, BUCKET_PUSH: 5, BUCKET_POP: 5 }
+    highlight: { GET_DIGIT: 3, BUCKET_PUSH: 4, BUCKET_POP: 4 }
   },
   'Go': {
     code: `func RadixSort(arr []int) {
@@ -764,7 +770,7 @@ void radixSort(int arr[], int n) {
         countSort(arr, exp)
     }
 }`,
-    highlight: { GET_DIGIT: 3, BUCKET_PUSH: 4, BUCKET_POP: 4 }
+    highlight: { GET_DIGIT: 2, BUCKET_PUSH: 3, BUCKET_POP: 3 }
   }
 };
 
@@ -791,7 +797,7 @@ end procedure`,
   },
   'C++': {
     code: `void bucketSort(float arr[], int n) {
-    vector<float> b[n];
+    vector<vector<float>> b(n);
     
     // 1. Put array elements in different buckets
     for (int i=0; i<n; i++) {
@@ -807,7 +813,7 @@ end procedure`,
           arr[index++] = b[i][j];
     }
 }`,
-    highlight: { BUCKET_SCATTER: 6, BUCKET_SORT_INTERNAL: 11, BUCKET_GATHER: 13 }
+    highlight: { BUCKET_SCATTER: 6, BUCKET_SORT_INTERNAL: 12, BUCKET_GATHER: 14 }
   },
   'C#': {
     code: `void BucketSort(int[] arr) {
@@ -826,7 +832,7 @@ end procedure`,
         foreach (var item in bucket) arr[k++] = item;
     }
 }`,
-    highlight: { BUCKET_SCATTER: 6, BUCKET_SORT_INTERNAL: 11, BUCKET_GATHER: 12 }
+    highlight: { BUCKET_SCATTER: 6, BUCKET_SORT_INTERNAL: 12, BUCKET_GATHER: 13 }
   },
   'Java': {
     code: `void bucketSort(float[] arr, int n) {
@@ -846,7 +852,7 @@ end procedure`,
         }
     }
 }`,
-    highlight: { BUCKET_SCATTER: 7, BUCKET_SORT_INTERNAL: 12, BUCKET_GATHER: 14 }
+    highlight: { BUCKET_SCATTER: 6, BUCKET_SORT_INTERNAL: 11, BUCKET_GATHER: 13 }
   },
   'Python': {
     code: `def bucket_sort(arr):
@@ -907,7 +913,7 @@ export const timSortCode: Record<Language, CodeSnippet> = {
         merge(arr, left, mid, right)
     size = 2 * size
 end procedure`,
-    highlight: { COMPARE: 6, SHIFT: 6, INSERT: 6, MERGE: 14, OVERWRITE: 14 } // Map tạm vào các dòng chính
+    highlight: { COMPARE: 6, SHIFT: 6, INSERT: 6, MERGE: 15, OVERWRITE: 15, TIM_RUN_START: 5, TIM_MERGE_START: 15 } // Map vào các dòng chính
   },
   'C++': {
     code: `void timSort(int arr[], int n) {
@@ -924,7 +930,7 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 3, SHIFT: 3, MERGE: 10, OVERWRITE: 10 }
+    highlight: { COMPARE: 3, SHIFT: 3, INSERT: 3, MERGE: 10, OVERWRITE: 10, TIM_RUN_START: 2, TIM_MERGE_START: 10 }
   },
   'C#': {
     code: `void TimSort(int[] arr, int n) {
@@ -941,13 +947,13 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 3, SHIFT: 3, MERGE: 10, OVERWRITE: 10 }
+    highlight: { COMPARE: 3, SHIFT: 3, INSERT: 3, MERGE: 10, OVERWRITE: 10, TIM_RUN_START: 2, TIM_MERGE_START: 10 }
   },
   'Java': {
     code: `void timSort(int[] arr, int n) {
     int RUN = 32;
     for (int i = 0; i < n; i += RUN)
-        insertionSort(arr, i, Math.min((i + 31), (n - 1)));
+        insertionSort(arr, i, Math.min((i + RUN - 1), (n - 1)));
  
     for (int size = RUN; size < n; size = 2 * size) {
         for (int left = 0; left < n; left += 2 * size) {
@@ -958,7 +964,7 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 3, SHIFT: 3, MERGE: 10, OVERWRITE: 10 }
+    highlight: { COMPARE: 3, SHIFT: 3, INSERT: 3, MERGE: 10, OVERWRITE: 10, TIM_RUN_START: 2, TIM_MERGE_START: 10 }
   },
   'Python': {
     code: `def tim_sort(arr):
@@ -976,7 +982,7 @@ end procedure`,
             if mid < right:
                 merge(arr, left, mid, right)
         size = 2 * size`,
-    highlight: { COMPARE: 5, SHIFT: 5, MERGE: 13, OVERWRITE: 13 }
+    highlight: { COMPARE: 5, SHIFT: 5, INSERT: 5, MERGE: 13, OVERWRITE: 13, TIM_RUN_START: 4, TIM_MERGE_START: 13 }
   },
   'Go': {
     code: `func TimSort(arr []int) {
@@ -995,7 +1001,7 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 4, SHIFT: 4, MERGE: 11, OVERWRITE: 11 }
+    highlight: { COMPARE: 4, SHIFT: 4, INSERT: 4, MERGE: 11, OVERWRITE: 11, TIM_RUN_START: 3, TIM_MERGE_START: 11 }
   }
 };
 
@@ -1015,7 +1021,7 @@ export const shellSortCode: Record<Language, CodeSnippet> = {
       arr[j] = temp
     gap = gap / 2
 end procedure`,
-    highlight: { COMPARE: 8, SHIFT: 9, INSERT: 11 } 
+    highlight: { COMPARE: 7, SHIFT: 8, INSERT: 10 }
   },
   'C++': {
     code: `void shellSort(int arr[], int n) {
@@ -1029,7 +1035,7 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 6, SHIFT: 7, INSERT: 8 }
+    highlight: { COMPARE: 5, SHIFT: 6, INSERT: 7 }
   },
   'C#': {
     code: `void ShellSort(int[] arr) {
@@ -1044,7 +1050,7 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 7, SHIFT: 8, INSERT: 9 }
+    highlight: { COMPARE: 6, SHIFT: 7, INSERT: 8 }
   },
   'Java': {
     code: `void shellSort(int arr[]) {
@@ -1059,7 +1065,7 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 7, SHIFT: 8, INSERT: 9 }
+    highlight: { COMPARE: 6, SHIFT: 7, INSERT: 8 }
   },
   'Python': {
     code: `def shell_sort(arr):
@@ -1074,7 +1080,7 @@ end procedure`,
                 j -= gap
             arr[j] = temp
         gap //= 2`,
-    highlight: { COMPARE: 8, SHIFT: 9, INSERT: 11 }
+    highlight: { COMPARE: 7, SHIFT: 8, INSERT: 10 }
   },
   'Go': {
     code: `func ShellSort(arr []int) {
@@ -1091,6 +1097,6 @@ end procedure`,
         }
     }
 }`,
-    highlight: { COMPARE: 7, SHIFT: 8, INSERT: 10 }
+    highlight: { COMPARE: 6, SHIFT: 7, INSERT: 10 }
   }
 };
