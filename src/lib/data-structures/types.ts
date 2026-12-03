@@ -91,6 +91,8 @@ export interface SearchStateData {
   left?: number;
   right?: number;
   mid?: number;
+  mid1?: number;
+  mid2?: number;
   current?: number;
   found?: boolean;
   foundIndex?: number;
@@ -122,7 +124,9 @@ export interface DSAuxiliary {
   inDegree?: Record<string, number>;
   result?: string[];
   mst?: string[];
+  mstEdges?: string[];
   mstWeight?: number;
+  hasCycle?: boolean;
   sortedEdges?: string[];
   root?: string;
   graphState?: GraphStateData;

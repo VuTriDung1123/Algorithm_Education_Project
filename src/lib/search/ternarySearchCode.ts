@@ -1,9 +1,10 @@
 export const ternarySearchSnippets = {
   javascript: `function ternarySearch(arr, target) {
+  if (arr.length === 0) return -1;
   let left = 0, right = arr.length - 1;
   while (left <= right) {
-    let mid1 = left + Math.floor((right - left) / 3);
-    let mid2 = right - Math.floor((right - left) / 3);
+    const mid1 = left + Math.floor((right - left) / 3);
+    const mid2 = right - Math.floor((right - left) / 3);
     if (arr[mid1] === target) return mid1;
     if (arr[mid2] === target) return mid2;
     if (target < arr[mid1]) right = mid1 - 1;
@@ -11,5 +12,5 @@ export const ternarySearchSnippets = {
     else { left = mid1 + 1; right = mid2 - 1; }
   }
   return -1;
-}`
+}`,
 };

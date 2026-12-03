@@ -5,6 +5,10 @@ import { GraphNodeData } from "@/lib/data-structures/types";
 export default function GraphNode({ node }: { node: GraphNodeData }) {
     const { value, state, x, y } = node;
 
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        return null;
+    }
+
     let bgColor = "bg-slate-800";
     let borderColor = "border-slate-700";
     let textColor = "text-white";
@@ -18,6 +22,11 @@ export default function GraphNode({ node }: { node: GraphNodeData }) {
         bgColor = "bg-yellow-600";
         borderColor = "border-yellow-400";
         textColor = "text-black";
+        zIndex = 20;
+    } else if (state === 'SHIFTING') {
+        bgColor = "bg-purple-600";
+        borderColor = "border-purple-300";
+        textColor = "text-white";
         zIndex = 20;
     } else if (state === 'FOUND') {
         bgColor = "bg-blue-600";
@@ -49,3 +58,4 @@ export default function GraphNode({ node }: { node: GraphNodeData }) {
         </motion.div>
     );
 }
+

@@ -1,10 +1,10 @@
 export const coinChangeSnippets = {
-    javascript: `function coinChange(coins, amount) {
-  let dp = new Array(amount + 1).fill(Infinity);
+  javascript: `function coinChange(coins, amount) {
+  const dp = new Array(amount + 1).fill(Infinity);
   dp[0] = 0;
-  
+
   for (let i = 1; i <= amount; i++) {
-    for (let coin of coins) {
+    for (const coin of coins) {
       if (i - coin >= 0) {
         dp[i] = Math.min(dp[i], dp[i - coin] + 1);
       }

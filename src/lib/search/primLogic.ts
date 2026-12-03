@@ -1,6 +1,38 @@
-import { GraphStateData, DSAnimationStep } from '../data-structures/types';
+import { GraphEdgeData, GraphStateData, DSAnimationStep } from '../data-structures/types';
 
-export const createPrimGraph = (): GraphStateData => {
+const cloneGraph = (graph: GraphStateData): GraphStateData => ({
+    nodes: graph.nodes.map((node) => ({
+        ...node,
+        auxiliary: node.auxiliary ? { ...node.auxiliary } : undefined,
+    })),
+    edges: graph.edges.map((edge) => ({
+        ...edge,
+        auxiliary: edge.auxiliary ? { ...edge.auxiliary } : undefined,
+    })),
+});
+
+export const createPrimGraph = (disconnected = false): GraphStateData => {
+    const edges: GraphEdgeData[] = [
+        { id: 'e1', source: 'A', target: 'B', weight: 4, state: 'DEFAULT', isDirected: false },
+        { id: 'e2', source: 'A', target: 'D', weight: 2, state: 'DEFAULT', isDirected: false },
+        { id: 'e4', source: 'B', target: 'D', weight: 1, state: 'DEFAULT', isDirected: false },
+        { id: 'e7', source: 'C', target: 'E', weight: 1, state: 'DEFAULT', isDirected: false },
+    ];
+
+    if (!disconnected) {
+        edges.splice(
+            2,
+            0,
+            { id: 'e3', source: 'B', target: 'C', weight: 3, state: 'DEFAULT', isDirected: false }
+        );
+        edges.splice(
+            4,
+            0,
+            { id: 'e5', source: 'D', target: 'C', weight: 5, state: 'DEFAULT', isDirected: false },
+            { id: 'e6', source: 'D', target: 'E', weight: 4, state: 'DEFAULT', isDirected: false }
+        );
+    }
+
     return {
         nodes: [
             { id: 'A', value: 'A', x: 20, y: 50, state: 'DEFAULT' },
@@ -9,68 +41,128 @@ export const createPrimGraph = (): GraphStateData => {
             { id: 'D', value: 'D', x: 50, y: 80, state: 'DEFAULT' },
             { id: 'E', value: 'E', x: 80, y: 80, state: 'DEFAULT' },
         ],
-        edges: [
-            { id: 'e1', source: 'A', target: 'B', weight: 4, state: 'DEFAULT', isDirected: false },
-            { id: 'e2', source: 'A', target: 'D', weight: 2, state: 'DEFAULT', isDirected: false },
-            { id: 'e3', source: 'B', target: 'C', weight: 3, state: 'DEFAULT', isDirected: false },
-            { id: 'e4', source: 'B', target: 'D', weight: 1, state: 'DEFAULT', isDirected: false },
-            { id: 'e5', source: 'D', target: 'C', weight: 5, state: 'DEFAULT', isDirected: false },
-            { id: 'e6', source: 'D', target: 'E', weight: 4, state: 'DEFAULT', isDirected: false },
-            { id: 'e7', source: 'C', target: 'E', weight: 1, state: 'DEFAULT', isDirected: false },
-        ]
+        edges,
     };
 };
 
-export function* generatePrim(startNodeId: string): Generator<DSAnimationStep> {
-    const graph = createPrimGraph();
-    const tree = new Set<string>();
-    tree.add(startNodeId);
-    
-    const startNodeIdx = graph.nodes.findIndex(n => n.id === startNodeId);
+export function* generatePrim(
+    startNodeId = 'A',
+    customGraph?: GraphStateData
+): Generator<DSAnimationStep> {
+    const graph = customGraph ? cloneGraph(customGraph) : createPrimGraph();
+    const mstEdgeLabels: string[] = [];
+    let totalWeight = 0;
+
+    const startNodeIdx = graph.nodes.findIndex((n) => n.id === startNodeId);
+    if (startNodeIdx === -1) {
+        yield {
+            arrayState: [],
+            graphState: cloneGraph(graph),
+            message: `Không tìm thấy đỉnh bắt đầu "${startNodeId}" trong đồ thị.`,
+            codeLine: 1,
+            auxiliary: { mstEdges: [], mstWeight: 0 },
+        };
+        return;
+    }
+
+    const visited = new Set<string>([startNodeId]);
     graph.nodes[startNodeIdx].state = 'FOUND';
-    
-    yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Bắt đầu với đỉnh ${startNodeId}`, codeLine: 2 };
-    
-    while (tree.size < graph.nodes.length) {
-        let minEdge = null;
-        let minEdgeObj = null;
-        
-        yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Tìm cạnh nhỏ nhất nối từ MST ra ngoài...`, codeLine: 5 };
-        
+
+    yield {
+        arrayState: [],
+        graphState: cloneGraph(graph),
+        message: `Bắt đầu với đỉnh ${startNodeId}`,
+        codeLine: 2,
+        auxiliary: { mstEdges: [...mstEdgeLabels], mstWeight: totalWeight },
+    };
+
+    while (visited.size < graph.nodes.length) {
+        let minEdgeObj: GraphEdgeData | null = null;
+
+        yield {
+            arrayState: [],
+            graphState: cloneGraph(graph),
+            message: `Tìm cạnh có trọng số nhỏ nhất nối từ cây MST ra ngoài...`,
+            codeLine: 5,
+            auxiliary: { mstEdges: [...mstEdgeLabels], mstWeight: totalWeight },
+        };
+
         for (const edge of graph.edges) {
             if (edge.state === 'FOUND') continue;
-            
-            const hasU = tree.has(edge.source);
-            const hasV = tree.has(edge.target);
-            
+
+            const hasU = visited.has(edge.source);
+            const hasV = visited.has(edge.target);
+
             if ((hasU && !hasV) || (!hasU && hasV)) {
-                const edgeIdx = graph.edges.findIndex(e => e.id === edge.id);
+                const edgeIdx = graph.edges.findIndex((e) => e.id === edge.id);
+                if (edgeIdx === -1) continue;
+
+                const weight = edge.weight ?? 0;
                 graph.edges[edgeIdx].state = 'ACCESS';
-                yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Kiểm tra cạnh ${edge.source}-${edge.target} (Trọng số: ${edge.weight})`, codeLine: 9 };
+                yield {
+                    arrayState: [],
+                    graphState: cloneGraph(graph),
+                    message: `Kiểm tra cạnh ${edge.source}-${edge.target} (Trọng số: ${weight})`,
+                    codeLine: 9,
+                    auxiliary: { mstEdges: [...mstEdgeLabels], mstWeight: totalWeight },
+                };
                 graph.edges[edgeIdx].state = 'DEFAULT';
-                
-                if (!minEdgeObj || (edge.weight || 0) < (minEdgeObj.weight || 0)) {
+
+                if (!minEdgeObj || weight < (minEdgeObj.weight ?? 0)) {
                     minEdgeObj = edge;
-                    minEdge = { u: edge.source, v: edge.target };
                 }
             }
         }
-        
+
         if (!minEdgeObj) break;
-        
-        tree.add(minEdgeObj.source);
-        tree.add(minEdgeObj.target);
-        
-        const edgeIdx = graph.edges.findIndex(e => e.id === minEdgeObj.id);
-        const uIdx = graph.nodes.findIndex(n => n.id === minEdgeObj.source);
-        const vIdx = graph.nodes.findIndex(n => n.id === minEdgeObj.target);
-        
+
+        const edgeIdx = graph.edges.findIndex((e) => e.id === minEdgeObj.id);
+        const uIdx = graph.nodes.findIndex((n) => n.id === minEdgeObj.source);
+        const vIdx = graph.nodes.findIndex((n) => n.id === minEdgeObj.target);
+        if (edgeIdx === -1 || uIdx === -1 || vIdx === -1) break;
+
+        visited.add(minEdgeObj.source);
+        visited.add(minEdgeObj.target);
+
+        const weight = minEdgeObj.weight ?? 0;
+        totalWeight += weight;
+        mstEdgeLabels.push(`${minEdgeObj.source}-${minEdgeObj.target} (${weight})`);
+
         graph.edges[edgeIdx].state = 'FOUND';
         graph.nodes[uIdx].state = 'FOUND';
         graph.nodes[vIdx].state = 'FOUND';
-        
-        yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Thêm cạnh ${minEdgeObj.source}-${minEdgeObj.target} vào MST`, codeLine: 16 };
+
+        yield {
+            arrayState: [],
+            graphState: cloneGraph(graph),
+            message: `Thêm cạnh ${minEdgeObj.source}-${minEdgeObj.target} (trọng số ${weight}) vào MST`,
+            codeLine: 18,
+            auxiliary: { mstEdges: [...mstEdgeLabels], mstWeight: totalWeight },
+        };
     }
-    
-    yield { arrayState: [], graphState: JSON.parse(JSON.stringify(graph)), message: `Hoàn thành thuật toán Prim!`, codeLine: 20 };
+
+    if (visited.size < graph.nodes.length) {
+        for (const node of graph.nodes) {
+            if (!visited.has(node.id)) {
+                node.state = 'DELETED';
+            }
+        }
+
+        yield {
+            arrayState: [],
+            graphState: cloneGraph(graph),
+            message: `Đồ thị không liên thông — chỉ tìm được cây khung bộ phận!`,
+            codeLine: 15,
+            auxiliary: { mstEdges: [...mstEdgeLabels], mstWeight: totalWeight },
+        };
+        return;
+    }
+
+    yield {
+        arrayState: [],
+        graphState: cloneGraph(graph),
+        message: `Hoàn thành thuật toán Prim! Tổng trọng số MST = ${totalWeight}.`,
+        codeLine: 20,
+        auxiliary: { mstEdges: [...mstEdgeLabels], mstWeight: totalWeight },
+    };
 }
