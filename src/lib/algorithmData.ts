@@ -22,6 +22,8 @@ export interface AlgorithmItem {
 export interface AlgorithmCategory {
   id: string;
   title: string;
+  kanjiNumeral: string;
+  japaneseSubtitle: string;
   icon: LucideIcon;
   color: string;
   items: AlgorithmItem[];
@@ -31,9 +33,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // I. CẤU TRÚC DỮ LIỆU
   {
     id: "data-structures",
-    title: "I. Cấu trúc dữ liệu (Data Structures)",
+    title: "Cấu trúc dữ liệu (Data Structures)",
+    kanjiNumeral: "壱",
+    japaneseSubtitle: "構造 · Kōzō",
     icon: Box,
-    color: "text-blue-400",
+    color: "text-[#7aa5d2]",
     items: [
       // 1. Cơ bản
       { title: "Array", description: "Mảng tĩnh cố định kích thước.", href: "/data-structures/array", tags: ["Basic"], isReady: true },
@@ -70,9 +74,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // II. THUẬT TOÁN SẮP XẾP
   {
     id: "sorting",
-    title: "II. Thuật toán Sắp xếp (Sorting)",
+    title: "Thuật toán Sắp xếp (Sorting)",
+    kanjiNumeral: "弐",
+    japaneseSubtitle: "整列 · Seiretsu",
     icon: ArrowUpDown,
-    color: "text-green-400",
+    color: "text-[#7bb386]",
     items: [
       { title: "Bubble Sort", description: "Sắp xếp nổi bọt.", href: "/sorting/bubble", tags: ["O(n²)", "Simple"], isReady: true },
       { title: "Selection Sort", description: "Sắp xếp chọn.", href: "/sorting/selection", tags: ["O(n²)"], isReady: true },
@@ -91,9 +97,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // III. THUẬT TOÁN TÌM KIẾM
   {
     id: "searching",
-    title: "III. Thuật toán Tìm kiếm (Searching)",
+    title: "Thuật toán Tìm kiếm (Searching)",
+    kanjiNumeral: "参",
+    japaneseSubtitle: "探索 · Tansaku",
     icon: Search,
-    color: "text-purple-400",
+    color: "text-[#d98e9a]",
     items: [
       { title: "Linear Search", description: "Tìm kiếm tuần tự.", href: "/search/linear", tags: ["Basic"], isReady: true },
       { title: "Binary Search", description: "Tìm kiếm nhị phân (mảng đã sort).", href: "/search/binary", tags: ["O(log n)"], isReady: true },
@@ -107,9 +115,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // IV. THUẬT TOÁN ĐỒ THỊ
   {
     id: "graph",
-    title: "IV. Thuật toán Đồ thị (Graph)",
+    title: "Thuật toán Đồ thị (Graph)",
+    kanjiNumeral: "四",
+    japaneseSubtitle: "図網 · Zumō",
     icon: Share2,
-    color: "text-pink-400",
+    color: "text-[#e05246]",
     items: [
       { title: "DFS", description: "Duyệt theo chiều sâu (Depth First Search).", href: "/data-structures/graph-traversal", tags: ["Traversal"], isReady: true },
       { title: "BFS", description: "Duyệt theo chiều rộng (Breadth First Search).", href: "/data-structures/graph-traversal", tags: ["Traversal"], isReady: true },
@@ -131,9 +141,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // V. QUY HOẠCH ĐỘNG
   {
     id: "dp",
-    title: "V. Quy hoạch động (Dynamic Programming)",
+    title: "Quy hoạch động (Dynamic Programming)",
+    kanjiNumeral: "五",
+    japaneseSubtitle: "動的 · Dōteki",
     icon: Layers,
-    color: "text-yellow-400",
+    color: "text-[#e9c987]",
     items: [
       { title: "Fibonacci DP", description: "Ghi nhớ các số Fib đã tính.", href: "/dp/fibonacci", tags: ["Basic"], isReady: true },
       { title: "Knapsack Problem", description: "Bài toán cái túi (0/1).", href: "/dp/knapsack", tags: ["Classic"], isReady: true },
@@ -149,9 +161,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // VI. THAM LAM
   {
     id: "greedy",
-    title: "VI. Tham lam (Greedy)",
+    title: "Tham lam (Greedy)",
+    kanjiNumeral: "六",
+    japaneseSubtitle: "貪欲 · Don'yoku",
     icon: Zap,
-    color: "text-orange-400",
+    color: "text-[#e2a76f]",
     items: [
       { title: "Activity Selection", description: "Chọn nhiều hoạt động nhất.", href: "/greedy/activity", tags: ["Interval", "Coming Soon"], isReady: false },
       { title: "Fractional Knapsack", description: "Cái túi phân số (lấy 1 phần).", href: "/greedy/fractional-knapsack", tags: ["Classic", "Coming Soon"], isReady: false },
@@ -164,9 +178,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // VII. CHIA ĐỂ TRỊ
   {
     id: "divide-conquer",
-    title: "VII. Chia để trị (Divide & Conquer)",
+    title: "Chia để trị (Divide & Conquer)",
+    kanjiNumeral: "七",
+    japaneseSubtitle: "分割 · Bunkatsu",
     icon: Scissors,
-    color: "text-teal-400",
+    color: "text-[#77b6a8]",
     items: [
       { title: "Merge Sort", description: "Đã có trong phần Sorting.", href: "/sorting/merge", tags: ["Sort"], isReady: true },
       { title: "Quick Sort", description: "Đã có trong phần Sorting.", href: "/sorting/quick", tags: ["Sort"], isReady: true },
@@ -179,9 +195,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // VIII. THUẬT TOÁN CHUỖI
   {
     id: "string",
-    title: "VIII. Thuật toán Chuỗi (String)",
+    title: "Thuật toán Chuỗi (String)",
+    kanjiNumeral: "八",
+    japaneseSubtitle: "文字 · Moji",
     icon: Type,
-    color: "text-cyan-400",
+    color: "text-[#82b8c9]",
     items: [
       { title: "KMP Algorithm", description: "Tìm chuỗi mẫu (Prefix function).", href: "/string/kmp", tags: ["Pattern", "Coming Soon"], isReady: false },
       { title: "Rabin-Karp", description: "Rolling Hash.", href: "/string/rabin-karp", tags: ["Hash", "Coming Soon"], isReady: false },
@@ -196,9 +214,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
   // IX. TOÁN & SỐ HỌC
   {
     id: "math",
-    title: "IX. Thuật toán Số / Toán rời rạc",
+    title: "Thuật toán Số / Toán rời rạc",
+    kanjiNumeral: "九",
+    japaneseSubtitle: "数理 · Sūri",
     icon: Calculator,
-    color: "text-red-400",
+    color: "text-[#d96b63]",
     items: [
       { title: "Euclidean Algorithm", description: "Tìm ước chung lớn nhất (GCD).", href: "/math/gcd", tags: ["Number Theory", "Coming Soon"], isReady: false },
       { title: "Extended Euclidean", description: "Tìm nghịch đảo modulo.", href: "/math/extended-gcd", tags: ["Number Theory", "Coming Soon"], isReady: false },

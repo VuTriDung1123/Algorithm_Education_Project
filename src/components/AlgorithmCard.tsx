@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Lock } from "lucide-react";
+import { HankoSeal } from "@/components/JapaneseDecor";
 
 interface AlgorithmCardProps {
   title: string;
@@ -8,6 +9,7 @@ interface AlgorithmCardProps {
   icon: React.ReactNode;
   isReady?: boolean;
   tags: string[];
+  accentColor?: string;
 }
 
 export default function AlgorithmCard({
@@ -17,47 +19,95 @@ export default function AlgorithmCard({
   icon,
   isReady = false,
   tags,
+  accentColor = "text-[#d4a359]",
 }: AlgorithmCardProps) {
-  const cardClasses = `relative group block p-6 rounded-2xl border transition-all duration-300 ${
+  const cardClasses = `relative group block p-5 rounded-xl border transition-all duration-300 overflow-hidden ${
     isReady
-      ? "bg-slate-800 border-slate-700 hover:border-cyan-500 hover:shadow-lg hover:shadow-cyan-500/10 hover:-translate-y-1 cursor-pointer"
-      : "bg-slate-900 border-slate-800 opacity-60 cursor-not-allowed"
+      ? "jp-shoji-panel hover:border-[#d4a359]/65 hover:shadow-[0_14px_34px_rgba(201,59,50,0.14)] hover:-translate-y-1 cursor-pointer"
+      : "bg-slate-900/65 border-slate-800/80 opacity-60 cursor-not-allowed"
   }`;
 
   const content = (
     <>
-      <div className="flex justify-between items-start mb-4">
+      {/* Subtle Asanoha lattice on hover for active cards */}
+      {isReady && (
         <div
-          className={`p-3 rounded-lg ${
-            isReady ? "bg-cyan-500/10 text-cyan-400" : "bg-slate-800 text-slate-500"
+          aria-hidden="true"
+          className="jp-bg-asanoha absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+        />
+      )}
+
+      {/* Kintsugi gold corner accents */}
+      {isReady && (
+        <>
+          <span
+            aria-hidden="true"
+            className="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-[#d4a359]/30 group-hover:border-[#e9c987]/85 transition-colors"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-[#d4a359]/30 group-hover:border-[#c93b32]/85 transition-colors"
+          />
+        </>
+      )}
+
+      <div className="relative z-10">
+        <div className="flex justify-between items-start mb-4">
+          <div
+            className={`p-2.5 rounded-lg border transition-colors ${
+              isReady
+                ? `bg-slate-950/75 border-[#d4a359]/25 group-hover:border-[#d4a359]/55 ${accentColor}`
+                : "bg-slate-950/60 border-slate-800 text-slate-500"
+            }`}
+          >
+            {icon}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isReady ? (
+              <>
+                <HankoSeal kanji="開" title="Đã khai mở" size="sm" />
+                <ArrowRight
+                  className="text-slate-500 group-hover:text-[#e9c987] group-hover:translate-x-0.5 transition-all"
+                  size={17}
+                />
+              </>
+            ) : (
+              <>
+                <HankoSeal kanji="封" title="Sắp ra mắt" size="sm" muted />
+                <Lock className="text-slate-600" size={15} />
+              </>
+            )}
+          </div>
+        </div>
+
+        <h3
+          className={`text-lg font-bold mb-1.5 transition-colors ${
+            isReady ? "text-[#f4ece0] group-hover:text-[#e9c987]" : "text-slate-400"
           }`}
         >
-          {icon}
+          {title}
+        </h3>
+        <p className="text-slate-400 text-sm mb-4 line-clamp-2 leading-relaxed">
+          {description}
+        </p>
+
+        <div className="flex gap-1.5 flex-wrap">
+          {tags.map((tag, index) => (
+            <span
+              key={index}
+              className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
+                tag === "Coming Soon"
+                  ? "bg-slate-950/80 border-slate-800 text-slate-500"
+                  : isReady
+                    ? "bg-slate-950/85 border-[#3e312c] text-[#cbbba6] group-hover:border-[#d4a359]/35"
+                    : "bg-slate-950/60 border-slate-800 text-slate-500"
+              }`}
+            >
+              {tag}
+            </span>
+          ))}
         </div>
-        {isReady ? (
-          <ArrowRight
-            className="text-slate-600 group-hover:text-cyan-400 transition-colors"
-            size={20}
-          />
-        ) : (
-          <Lock className="text-slate-600" size={20} />
-        )}
-      </div>
-
-      <h3 className="text-xl font-bold text-white mb-2 group-hover:text-cyan-400 transition-colors">
-        {title}
-      </h3>
-      <p className="text-slate-400 text-sm mb-4 line-clamp-2">{description}</p>
-
-      <div className="flex gap-2 flex-wrap">
-        {tags.map((tag, index) => (
-          <span
-            key={index}
-            className="text-xs px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-slate-400"
-          >
-            {tag}
-          </span>
-        ))}
       </div>
     </>
   );

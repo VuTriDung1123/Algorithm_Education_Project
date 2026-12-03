@@ -1,1 +1,148 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif:wght@500;600;700&family=Shippori+Mincho:wght@500;600;700;800&display=swap");
 @import "tailwindcss";
+
+/*
+ * Traditional Japanese Aesthetic Palette (Wabi-Sabi / Urushi Lacquer / Kintsugi Gold / Washi)
+ * Harmonizes Tailwind's slate tokens globally so all 54+ interactive algorithm pages share
+ * the warm obsidian-lacquer, smoked bamboo, and warm ivory parchment atmosphere.
+ */
+@theme {
+  --font-sans: "Be Vietnam Pro", "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif;
+  --font-serif: "Shippori Mincho", "Noto Serif", "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, ui-monospace, monospace;
+
+  /* Warm Urushi (Japanese Black Lacquer) -> Smoked Bamboo -> Washi Parchment */
+  --color-slate-950: #100d0e;
+  --color-slate-900: #191416;
+  --color-slate-800: #261e21;
+  --color-slate-700: #3e312c;
+  --color-slate-600: #5c4b43;
+  --color-slate-500: #877569;
+  --color-slate-400: #b8a795;
+  --color-slate-300: #d6c8b6;
+  --color-slate-200: #e9decb;
+  --color-slate-100: #f4ece0;
+  --color-slate-50: #faf5ec;
+}
+
+:root {
+  --jp-sumi: #100d0e;
+  --jp-urushi: #191416;
+  --jp-kogecha: #261e21;
+  --jp-susudake: #3e312c;
+  --jp-washi: #f3ead8;
+  --jp-kin: #d4a359;
+  --jp-kin-soft: #e9c987;
+  --jp-shu: #c93b32;
+  --jp-shu-bright: #e05246;
+  --jp-take: #5d8f6b;
+  --jp-aizome: #4b73a1;
+  --jp-sakura: #d98e9a;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--jp-sumi);
+    color: var(--jp-washi);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  /* Subtle Edo lantern & Seigaiha atmosphere on all <main> containers */
+  main {
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% 0%, rgba(201, 59, 50, 0.08), transparent 70%),
+      radial-gradient(ellipse 65% 40% at 85% 15%, rgba(212, 163, 89, 0.06), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='42' viewBox='0 0 84 42'%3E%3Cg fill='none' stroke='%23d4a359' stroke-opacity='0.045' stroke-width='0.9'%3E%3Ccircle cx='42' cy='42' r='36'/%3E%3Ccircle cx='42' cy='42' r='26'/%3E%3Ccircle cx='42' cy='42' r='16'/%3E%3Ccircle cx='0' cy='21' r='36'/%3E%3Ccircle cx='0' cy='21' r='26'/%3E%3Ccircle cx='0' cy='21' r='16'/%3E%3Ccircle cx='84' cy='21' r='36'/%3E%3Ccircle cx='84' cy='21' r='26'/%3E%3Ccircle cx='84' cy='21' r='16'/%3E%3C/g%3E%3C/svg%3E");
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+
+  /* Custom Urushi & Kintsugi scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 163, 89, 0.35) rgba(25, 20, 22, 0.8);
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #141012;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(212, 163, 89, 0.45), rgba(140, 102, 52, 0.45));
+    border-radius: 999px;
+    border: 2px solid #141012;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(233, 201, 135, 0.7), rgba(201, 59, 50, 0.6));
+  }
+}
+
+/* Traditional Japanese Motif Utilities */
+.jp-bg-asanoha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52' viewBox='0 0 60 52'%3E%3Cg fill='none' stroke='%23d4a359' stroke-opacity='0.065' stroke-width='0.75'%3E%3Cpath d='M30 0 L60 17.3 L60 34.7 L30 52 L0 34.7 L0 17.3 Z'/%3E%3Cpath d='M30 0 L30 52 M0 17.3 L60 34.7 M60 17.3 L0 34.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.jp-shoji-panel {
+  background: linear-gradient(180deg, rgba(31, 24, 27, 0.94) 0%, rgba(22, 17, 19, 0.96) 100%);
+  border: 1px solid rgba(212, 163, 89, 0.22);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(233, 201, 135, 0.14);
+}
+
+.jp-hanko {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #c93b32;
+  color: #e05246;
+  background: rgba(201, 59, 50, 0.1);
+  font-family: var(--font-serif);
+  box-shadow: inset 0 0 0 1px rgba(201, 59, 50, 0.28);
+}
+
+.jp-hanko-muted {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(135, 117, 105, 0.45);
+  color: #877569;
+  background: rgba(62, 49, 44, 0.25);
+  font-family: var(--font-serif);
+}
+
+.jp-kintsugi-line {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 163, 89, 0.45) 25%,
+    rgba(233, 201, 135, 0.75) 50%,
+    rgba(212, 163, 89, 0.45) 75%,
+    transparent 100%
+  );
+}
+
+.jp-vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 163, 89, 0.4) transparent;
+}
