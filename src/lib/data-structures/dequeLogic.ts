@@ -382,3 +382,113 @@ export function* generateDequeDeleteRear(
         auxiliary: { front: newFront, rear: newRear },
     };
 }
+
+export function* generateDequePeekFront(
+    currentArray: ArrayNode[],
+    front: number,
+    rear: number
+): Generator<DSAnimationStep> {
+    const arr = cloneArray(currentArray, true);
+
+    yield {
+        arrayState: cloneArray(arr),
+        message: "Checking if deque is empty...",
+        codeLine: 2,
+        auxiliary: { front, rear },
+    };
+
+    if (front === -1 || front < 0 || front >= arr.length || arr[front].value === null) {
+        yield {
+            arrayState: cloneArray(arr),
+            message: "Deque is empty! Nothing to peek at front.",
+            codeLine: 3,
+            auxiliary: { front: -1, rear: -1, isEmpty: true },
+        };
+        yield {
+            arrayState: cloneArray(arr),
+            message: "Peek Front returned null (deque is empty).",
+            codeLine: 4,
+            auxiliary: { front: -1, rear: -1, isEmpty: true },
+        };
+        return;
+    }
+
+    const frontValue = arr[front].value;
+    arr[front].state = 'SELECTED';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Inspecting front index ${front}...`,
+        codeLine: 5,
+        auxiliary: { front, rear },
+    };
+
+    arr[front].state = 'FOUND';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Front element is ${frontValue} at index ${front}.`,
+        codeLine: 5,
+        auxiliary: { front, rear },
+    };
+
+    arr[front].state = 'DEFAULT';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Peek Front complete: element is ${frontValue} (index ${front}). Deque unchanged.`,
+        auxiliary: { front, rear },
+    };
+}
+
+export function* generateDequePeekRear(
+    currentArray: ArrayNode[],
+    front: number,
+    rear: number
+): Generator<DSAnimationStep> {
+    const arr = cloneArray(currentArray, true);
+
+    yield {
+        arrayState: cloneArray(arr),
+        message: "Checking if deque is empty...",
+        codeLine: 2,
+        auxiliary: { front, rear },
+    };
+
+    if (front === -1 || rear < 0 || rear >= arr.length || arr[rear].value === null) {
+        yield {
+            arrayState: cloneArray(arr),
+            message: "Deque is empty! Nothing to peek at rear.",
+            codeLine: 3,
+            auxiliary: { front: -1, rear: -1, isEmpty: true },
+        };
+        yield {
+            arrayState: cloneArray(arr),
+            message: "Peek Rear returned null (deque is empty).",
+            codeLine: 4,
+            auxiliary: { front: -1, rear: -1, isEmpty: true },
+        };
+        return;
+    }
+
+    const rearValue = arr[rear].value;
+    arr[rear].state = 'SELECTED';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Inspecting rear index ${rear}...`,
+        codeLine: 5,
+        auxiliary: { front, rear },
+    };
+
+    arr[rear].state = 'FOUND';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Rear element is ${rearValue} at index ${rear}.`,
+        codeLine: 5,
+        auxiliary: { front, rear },
+    };
+
+    arr[rear].state = 'DEFAULT';
+    yield {
+        arrayState: cloneArray(arr),
+        message: `Peek Rear complete: element is ${rearValue} (index ${rear}). Deque unchanged.`,
+        auxiliary: { front, rear },
+    };
+}

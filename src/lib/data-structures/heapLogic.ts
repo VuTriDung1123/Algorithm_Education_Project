@@ -1,5 +1,6 @@
-import { ArrayNode, DSAnimationStep } from './types';
+import { ArrayNode, DSAnimationStep, TreeNodeData } from './types';
 
+export const MAX_HEAP_SIZE = 15;
 export const MIN_HEAP_VALUE = -999;
 export const MAX_HEAP_VALUE = 999;
 
@@ -18,7 +19,54 @@ const cloneArray = (nodes: ArrayNode[]): ArrayNode[] =>
 const isValidHeapValue = (value: number): boolean =>
     Number.isSafeInteger(value) && value >= MIN_HEAP_VALUE && value <= MAX_HEAP_VALUE;
 
-export const createEmptyHeap = (capacity: number): ArrayNode[] => {
+const swapHeapNodes = (arr: ArrayNode[], i: number, j: number) => {
+    const tempVal = arr[i].value;
+    arr[i].value = arr[j].value;
+    arr[j].value = tempVal;
+
+    const tempId = arr[i].id;
+    arr[i].id = arr[j].id;
+    arr[j].id = tempId;
+
+    const tempState = arr[i].state;
+    arr[i].state = arr[j].state;
+    arr[j].state = tempState;
+};
+
+export const buildHeapTreeState = (arr: ArrayNode[], size: number): TreeNodeData[] => {
+    const safeSize = Math.max(0, Math.min(size, arr.length));
+    const nodes: TreeNodeData[] = [];
+
+    for (let i = 0; i < safeSize; i++) {
+        const node = arr[i];
+        if (node.value === null) continue;
+        const level = Math.floor(Math.log2(i + 1));
+        const nodesInLevel = Math.pow(2, level);
+        const posInLevel = i - (nodesInLevel - 1);
+        const x = ((posInLevel + 0.5) / nodesInLevel) * 100;
+        const y = 24 + level * 68;
+        const leftIdx = 2 * i + 1;
+        const rightIdx = 2 * i + 2;
+
+        nodes.push({
+            id: node.id,
+            value: node.value,
+            state: node.state,
+            x,
+            y,
+            left: leftIdx < safeSize && arr[leftIdx].value !== null ? arr[leftIdx].id : null,
+            right: rightIdx < safeSize && arr[rightIdx].value !== null ? arr[rightIdx].id : null,
+            isVisible: true,
+            auxiliary: {
+                index: i,
+            },
+        });
+    }
+
+    return nodes;
+};
+
+export const createEmptyHeap = (capacity: number = MAX_HEAP_SIZE): ArrayNode[] => {
     const safeCapacity = Math.max(0, Math.floor(capacity));
     return Array.from({ length: safeCapacity }, (_, i) => ({
         id: generateId(`heap-${i}`),
@@ -42,6 +90,7 @@ export function* generateHeapInsert(
     if (!isValidHeapValue(value)) {
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, safeSize),
             message: `Invalid value! Please enter an integer between ${MIN_HEAP_VALUE} and ${MAX_HEAP_VALUE}.`,
             codeLine: 1,
             auxiliary: { code: 'INSERT', size: safeSize },
@@ -52,6 +101,7 @@ export function* generateHeapInsert(
     if (safeSize >= capacity || safeSize >= arr.length) {
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, safeSize),
             message: 'Heap is full!',
             codeLine: 3,
             auxiliary: { code: 'INSERT', size: safeSize },
@@ -65,6 +115,7 @@ export function* generateHeapInsert(
     arr[safeSize].id = generateId('heap-item');
     yield {
         arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, newSize),
         message: `Inserted ${value} at end (index ${safeSize}).`,
         codeLine: 4,
         auxiliary: { code: 'INSERT', size: newSize },
@@ -76,6 +127,7 @@ export function* generateHeapInsert(
 
     yield {
         arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, newSize),
         message: `Starting Heapify-Up from index ${index}.`,
         codeLine: 6,
         auxiliary: { code: 'INSERT', size: newSize },
@@ -91,26 +143,17 @@ export function* generateHeapInsert(
         arr[parent].state = 'ACCESS';
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, newSize),
             message: `Comparing ${arr[index].value} (index ${index}) with parent ${arr[parent].value} (index ${parent}).`,
             codeLine: 3,
             auxiliary: { code: 'HEAPIFY_UP', size: newSize },
         };
 
-        // Swap value, id, and state so blocks glide cleanly
-        const tempVal = arr[index].value;
-        arr[index].value = arr[parent].value;
-        arr[parent].value = tempVal;
-
-        const tempId = arr[index].id;
-        arr[index].id = arr[parent].id;
-        arr[parent].id = tempId;
-
-        const tempState = arr[index].state;
-        arr[index].state = arr[parent].state;
-        arr[parent].state = tempState;
+        swapHeapNodes(arr, index, parent);
 
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, newSize),
             message: `Swapped! ${arr[parent].value} goes up.`,
             codeLine: 4,
             auxiliary: { code: 'HEAPIFY_UP', size: newSize },
@@ -128,6 +171,7 @@ export function* generateHeapInsert(
         arr[parent].state = 'ACCESS';
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, newSize),
             message: `Parent ${arr[parent].value} is smaller or equal. Stop Heapify-Up.`,
             codeLine: 3,
             auxiliary: { code: 'HEAPIFY_UP', size: newSize },
@@ -138,6 +182,7 @@ export function* generateHeapInsert(
 
     yield {
         arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, newSize),
         message: 'Insert Complete.',
         auxiliary: { code: 'INSERT', size: newSize },
     };
@@ -152,6 +197,7 @@ export function* generateHeapExtractMin(
     if (size <= 0 || arr.length === 0 || arr[0].value === null) {
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, 0),
             message: 'Heap is empty!',
             codeLine: 3,
             auxiliary: { code: 'EXTRACT_MIN', size: 0 },
@@ -164,6 +210,7 @@ export function* generateHeapExtractMin(
     arr[0].state = 'DELETED';
     yield {
         arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, safeSize),
         message: `Extracting Min: ${min} at root.`,
         codeLine: 4,
         auxiliary: { code: 'EXTRACT_MIN', size: safeSize },
@@ -174,6 +221,7 @@ export function* generateHeapExtractMin(
         arr[0].state = 'DEFAULT';
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, 0),
             message: 'Removed the sole root element. Heap is now empty.',
             codeLine: 6,
             auxiliary: { code: 'EXTRACT_MIN', size: 0 },
@@ -195,6 +243,7 @@ export function* generateHeapExtractMin(
     arr[lastIdx].state = 'DEFAULT';
     yield {
         arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, newSize),
         message: `Moved last element ${arr[0].value} to root.`,
         codeLine: 7,
         auxiliary: { code: 'EXTRACT_MIN', size: newSize },
@@ -205,6 +254,7 @@ export function* generateHeapExtractMin(
 
     yield {
         arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, newSize),
         message: 'Starting Heapify-Down from root.',
         codeLine: 10,
         auxiliary: { code: 'EXTRACT_MIN', size: newSize },
@@ -219,6 +269,7 @@ export function* generateHeapExtractMin(
             arr[index].state = 'SELECTED';
             yield {
                 arrayState: cloneArray(arr),
+                treeState: buildHeapTreeState(arr, newSize),
                 message: `Index ${index} has no children. Stop.`,
                 codeLine: 11,
                 auxiliary: { code: 'HEAPIFY_DOWN', size: newSize },
@@ -233,6 +284,7 @@ export function* generateHeapExtractMin(
 
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, newSize),
             message: `Checking children of index ${index}...`,
             codeLine: 6,
             auxiliary: { code: 'HEAPIFY_DOWN', size: newSize },
@@ -262,6 +314,7 @@ export function* generateHeapExtractMin(
         if (smallest === index) {
             yield {
                 arrayState: cloneArray(arr),
+                treeState: buildHeapTreeState(arr, newSize),
                 message: 'Node is smaller than or equal to its children. Stop.',
                 codeLine: 11,
                 auxiliary: { code: 'HEAPIFY_DOWN', size: newSize },
@@ -273,26 +326,17 @@ export function* generateHeapExtractMin(
         arr[smallest].state = 'ACCESS';
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, newSize),
             message: `Smallest child is ${arr[smallest].value} at index ${smallest}. Swapping...`,
             codeLine: 12,
             auxiliary: { code: 'HEAPIFY_DOWN', size: newSize },
         };
 
-        // Swap value, id, and state
-        const tempVal = arr[index].value;
-        arr[index].value = arr[smallest].value;
-        arr[smallest].value = tempVal;
-
-        const swapId = arr[index].id;
-        arr[index].id = arr[smallest].id;
-        arr[smallest].id = swapId;
-
-        const swapState = arr[index].state;
-        arr[index].state = arr[smallest].state;
-        arr[smallest].state = swapState;
+        swapHeapNodes(arr, index, smallest);
 
         yield {
             arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, newSize),
             message: 'Swapped.',
             codeLine: 12,
             auxiliary: { code: 'HEAPIFY_DOWN', size: newSize },
@@ -305,8 +349,255 @@ export function* generateHeapExtractMin(
 
     yield {
         arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, newSize),
         message: 'Extract Min Complete.',
         codeLine: 11,
         auxiliary: { code: 'EXTRACT_MIN', size: newSize },
+    };
+}
+
+export function* generateHeapPeek(
+    currentArray: ArrayNode[],
+    size: number
+): Generator<DSAnimationStep> {
+    const arr = cloneArray(currentArray);
+
+    if (size <= 0 || arr.length === 0 || arr[0].value === null) {
+        yield {
+            arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, 0),
+            message: 'Heap is empty! Nothing to peek.',
+            codeLine: 3,
+            auxiliary: { code: 'PEEK', size: 0 },
+        };
+        return;
+    }
+
+    const safeSize = Math.min(size, arr.length);
+    const minVal = arr[0].value;
+
+    arr[0].state = 'FOUND';
+    yield {
+        arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, safeSize),
+        message: `Peeking root (index 0): Min value is ${minVal} — O(1), no mutation.`,
+        codeLine: 4,
+        auxiliary: { code: 'PEEK', size: safeSize },
+    };
+
+    arr[0].state = 'DEFAULT';
+    yield {
+        arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, safeSize),
+        message: `Peek Complete: Min element is ${minVal}.`,
+        codeLine: 4,
+        auxiliary: { code: 'PEEK', size: safeSize },
+    };
+}
+
+export function* generateBuildMinHeap(
+    rawValues: number[],
+    capacity: number = MAX_HEAP_SIZE
+): Generator<DSAnimationStep> {
+    const safeCapacity = Math.max(1, Math.min(Math.floor(capacity), MAX_HEAP_SIZE));
+
+    if (!Array.isArray(rawValues) || rawValues.length === 0) {
+        const emptyArr = createEmptyHeap(safeCapacity);
+        yield {
+            arrayState: cloneArray(emptyArr),
+            treeState: [],
+            message: `Invalid input! Please enter between 1 and ${safeCapacity} integers.`,
+            codeLine: 1,
+            auxiliary: { code: 'BUILD_HEAP', size: 0 },
+        };
+        return;
+    }
+
+    if (rawValues.length > safeCapacity) {
+        const emptyArr = createEmptyHeap(safeCapacity);
+        yield {
+            arrayState: cloneArray(emptyArr),
+            treeState: [],
+            message: `Too many elements! Maximum heap capacity is ${safeCapacity}.`,
+            codeLine: 1,
+            auxiliary: { code: 'BUILD_HEAP', size: 0 },
+        };
+        return;
+    }
+
+    for (const val of rawValues) {
+        if (!isValidHeapValue(val)) {
+            const emptyArr = createEmptyHeap(safeCapacity);
+            yield {
+                arrayState: cloneArray(emptyArr),
+                treeState: [],
+                message: `Invalid value! All values must be integers between ${MIN_HEAP_VALUE} and ${MAX_HEAP_VALUE}.`,
+                codeLine: 1,
+                auxiliary: { code: 'BUILD_HEAP', size: 0 },
+            };
+            return;
+        }
+    }
+
+    const n = rawValues.length;
+    const arr = createEmptyHeap(safeCapacity);
+
+    for (let k = 0; k < n; k++) {
+        arr[k].value = rawValues[k];
+        arr[k].id = generateId('heap-item');
+        arr[k].state = 'ACCESS';
+    }
+
+    yield {
+        arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, n),
+        message: `Loaded ${n} unsorted element${n === 1 ? '' : 's'}: [${rawValues.join(', ')}].`,
+        codeLine: 2,
+        auxiliary: { code: 'BUILD_HEAP', size: n },
+    };
+
+    for (let k = 0; k < n; k++) {
+        arr[k].state = 'DEFAULT';
+    }
+
+    const lastNonLeaf = Math.floor(n / 2) - 1;
+
+    if (lastNonLeaf >= 0) {
+        yield {
+            arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, n),
+            message: `Floyd's O(n) Build Heap: leaves (${lastNonLeaf + 1}..${n - 1}) are already valid. Sifting down from index ${lastNonLeaf} to 0.`,
+            codeLine: 4,
+            auxiliary: { code: 'BUILD_HEAP', size: n },
+        };
+    }
+
+    for (let startIdx = lastNonLeaf; startIdx >= 0; startIdx--) {
+        arr[startIdx].state = 'SELECTED';
+        yield {
+            arrayState: cloneArray(arr),
+            treeState: buildHeapTreeState(arr, n),
+            message: `Sifting down subtree root at index ${startIdx} (value ${arr[startIdx].value}).`,
+            codeLine: 5,
+            auxiliary: { code: 'BUILD_HEAP', size: n },
+        };
+        arr[startIdx].state = 'DEFAULT';
+
+        let index = startIdx;
+
+        while (true) {
+            let smallest = index;
+            const left = 2 * index + 1;
+            const right = 2 * index + 2;
+
+            if (left >= n) {
+                break;
+            }
+
+            arr[index].state = 'SELECTED';
+            arr[left].state = 'ACCESS';
+            if (right < n) arr[right].state = 'ACCESS';
+
+            const rightDesc = right < n ? ` and right ${arr[right].value} (idx ${right})` : '';
+            yield {
+                arrayState: cloneArray(arr),
+                treeState: buildHeapTreeState(arr, n),
+                message: `Comparing node ${arr[index].value} (idx ${index}) with left ${arr[left].value} (idx ${left})${rightDesc}.`,
+                codeLine: 6,
+                auxiliary: { code: 'HEAPIFY_DOWN', size: n },
+            };
+
+            if (
+                arr[left].value !== null &&
+                arr[smallest].value !== null &&
+                arr[left].value! < arr[smallest].value!
+            ) {
+                smallest = left;
+            }
+            if (
+                right < n &&
+                arr[right].value !== null &&
+                arr[smallest].value !== null &&
+                arr[right].value! < arr[smallest].value!
+            ) {
+                smallest = right;
+            }
+
+            arr[left].state = 'DEFAULT';
+            if (right < n) arr[right].state = 'DEFAULT';
+            arr[index].state = 'DEFAULT';
+
+            if (smallest === index) {
+                arr[index].state = 'FOUND';
+                yield {
+                    arrayState: cloneArray(arr),
+                    treeState: buildHeapTreeState(arr, n),
+                    message: `Node ${arr[index].value} (idx ${index}) ≤ children. Subtree is valid.`,
+                    codeLine: 11,
+                    auxiliary: { code: 'HEAPIFY_DOWN', size: n },
+                };
+                arr[index].state = 'DEFAULT';
+                break;
+            }
+
+            arr[index].state = 'SELECTED';
+            arr[smallest].state = 'ACCESS';
+            yield {
+                arrayState: cloneArray(arr),
+                treeState: buildHeapTreeState(arr, n),
+                message: `Smallest child is ${arr[smallest].value} (idx ${smallest}) < ${arr[index].value} (idx ${index}). Swapping...`,
+                codeLine: 12,
+                auxiliary: { code: 'HEAPIFY_DOWN', size: n },
+            };
+
+            swapHeapNodes(arr, index, smallest);
+
+            yield {
+                arrayState: cloneArray(arr),
+                treeState: buildHeapTreeState(arr, n),
+                message: `Swapped! ${arr[index].value} moved up to idx ${index}, ${arr[smallest].value} sifted down to idx ${smallest}.`,
+                codeLine: 12,
+                auxiliary: { code: 'HEAPIFY_DOWN', size: n },
+            };
+
+            arr[index].state = 'DEFAULT';
+            arr[smallest].state = 'DEFAULT';
+            index = smallest;
+
+            if (2 * index + 1 >= n) {
+                arr[index].state = 'FOUND';
+                yield {
+                    arrayState: cloneArray(arr),
+                    treeState: buildHeapTreeState(arr, n),
+                    message: `Reached leaf at index ${index}. Subtree rooted at ${startIdx} is now a valid Min-Heap.`,
+                    codeLine: 11,
+                    auxiliary: { code: 'HEAPIFY_DOWN', size: n },
+                };
+                arr[index].state = 'DEFAULT';
+                break;
+            }
+        }
+    }
+
+    for (let k = 0; k < n; k++) {
+        arr[k].state = 'FOUND';
+    }
+    yield {
+        arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, n),
+        message: `Build Min-Heap Complete (O(n))! Valid Min-Heap with Root Min = ${arr[0].value}.`,
+        codeLine: 6,
+        auxiliary: { code: 'BUILD_HEAP', size: n },
+    };
+
+    for (let k = 0; k < n; k++) {
+        arr[k].state = 'DEFAULT';
+    }
+    yield {
+        arrayState: cloneArray(arr),
+        treeState: buildHeapTreeState(arr, n),
+        message: `Build Min-Heap Complete (O(n))! Root Min = ${arr[0].value}.`,
+        codeLine: 6,
+        auxiliary: { code: 'BUILD_HEAP', size: n },
     };
 }

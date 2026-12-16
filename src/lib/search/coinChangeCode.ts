@@ -1,3 +1,5 @@
+export type CoinChangeMode = "minCoins" | "countWays";
+
 export const coinChangeSnippets = {
   javascript: `function coinChange(coins, amount) {
   const dp = new Array(amount + 1).fill(Infinity);
@@ -11,5 +13,16 @@ export const coinChangeSnippets = {
     }
   }
   return dp[amount] === Infinity ? -1 : dp[amount];
-}`
+}`,
+  countWays: `function coinChangeWays(coins, amount) {
+  const dp = new Array(amount + 1).fill(0);
+  dp[0] = 1;
+
+  for (const coin of coins) {
+    for (let a = coin; a <= amount; a++) {
+      dp[a] += dp[a - coin];
+    }
+  }
+  return dp[amount];
+}`,
 };

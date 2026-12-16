@@ -220,12 +220,12 @@ export const algorithmCategories: AlgorithmCategory[] = [
     icon: Calculator,
     color: "text-[#d96b63]",
     items: [
-      { title: "Euclidean Algorithm", description: "Tìm ước chung lớn nhất (GCD).", href: "/math/gcd", tags: ["Number Theory", "Coming Soon"], isReady: false },
-      { title: "Extended Euclidean", description: "Tìm nghịch đảo modulo.", href: "/math/extended-gcd", tags: ["Number Theory", "Coming Soon"], isReady: false },
-      { title: "Sieve of Eratosthenes", description: "Sàng số nguyên tố.", href: "/math/sieve", tags: ["Primes", "Coming Soon"], isReady: false },
-      { title: "Fast Exponentiation", description: "Lũy thừa nhanh (Binary Exponentiation).", href: "/math/fast-pow", tags: ["Math", "Coming Soon"], isReady: false },
-      { title: "Modular Exponentiation", description: "Lũy thừa module.", href: "/math/mod-pow", tags: ["Math", "Coming Soon"], isReady: false },
-      { title: "Chinese Remainder", description: "Định lý phần dư Trung Hoa.", href: "/math/crt", tags: ["Number Theory", "Coming Soon"], isReady: false },
+      { title: "Euclidean Algorithm", description: "Tìm ước chung lớn nhất (GCD) & bội chung nhỏ nhất (LCM).", href: "/math/gcd", tags: ["Number Theory"], isReady: true },
+      { title: "Extended Euclidean", description: "Tìm hệ số Bézout & nghịch đảo modulo.", href: "/math/extended-gcd", tags: ["Number Theory"], isReady: true },
+      { title: "Sieve of Eratosthenes", description: "Sàng số nguyên tố O(N log log N).", href: "/math/sieve", tags: ["Primes"], isReady: true },
+      { title: "Fast Exponentiation", description: "Lũy thừa nhanh (Binary Exponentiation).", href: "/math/fast-pow", tags: ["Math"], isReady: true },
+      { title: "Modular Exponentiation", description: "Lũy thừa modulo (a^b mod m).", href: "/math/mod-pow", tags: ["Math", "Crypto"], isReady: true },
+      { title: "Chinese Remainder", description: "Định lý phần dư Trung Hoa (CRT).", href: "/math/crt", tags: ["Number Theory"], isReady: true },
     ],
   },
 ];

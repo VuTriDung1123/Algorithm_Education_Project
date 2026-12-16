@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, X, Code2, Activity, Plus } from "lucide-react";
+import { ArrowLeft, BookOpen, X, Code2, Activity, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import TreeView from "@/components/Visualization/Tree/TreeView";
 import { TreeNodeData, DSAnimationStep } from "@/lib/data-structures/types";
@@ -10,13 +10,20 @@ import {
     MIN_AVL_VALUE,
     MAX_AVL_VALUE,
     generateAVLInsert,
+    generateAVLSearch,
+    generateAVLDelete,
 } from "@/lib/data-structures/avlLogic";
 import { avlSnippets } from "@/lib/data-structures/avlCode";
 
 type AVLCodeContext = keyof typeof avlSnippets;
+type AVLTab = 'INSERT' | 'SEARCH' | 'DELETE';
 
 const isAVLCodeContext = (code: unknown): code is AVLCodeContext =>
-    code === 'INSERT' || code === 'ROTATE_LEFT' || code === 'ROTATE_RIGHT';
+    code === 'INSERT' ||
+    code === 'SEARCH' ||
+    code === 'DELETE' ||
+    code === 'ROTATE_LEFT' ||
+    code === 'ROTATE_RIGHT';
 
 const parseTreeInteger = (raw: string): number | null => {
     const trimmed = raw.trim();
@@ -87,7 +94,7 @@ function AVLVisualizer() {
   const [currentStep, setCurrentStep] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'INSERT'>('INSERT');
+  const [activeTab, setActiveTab] = useState<AVLTab>('INSERT');
   const [isTheoryOpen, setIsTheoryOpen] = useState(false);
 
   const [valInput, setValInput] = useState("50");
@@ -100,6 +107,12 @@ function AVLVisualizer() {
       setIsAnimating(false);
       setStatusError(null);
   }, []);
+
+  const handleTabChange = (tab: AVLTab) => {
+      if (isAnimating) return;
+      setActiveTab(tab);
+      setStatusError(null);
+  };
 
   const runAnimation = (generator: Generator<DSAnimationStep>): DSAnimationStep[] => {
     const steps: DSAnimationStep[] = [];
@@ -135,7 +148,7 @@ function AVLVisualizer() {
       statusError ?? (timeline.length > 0 ? (timeline[currentStep]?.message ?? "Ready.") : "Ready.");
 
   const rawCode = activeStep?.auxiliary?.code;
-  const activeCodeContext: AVLCodeContext = isAVLCodeContext(rawCode) ? rawCode : 'INSERT';
+  const activeCodeContext: AVLCodeContext = isAVLCodeContext(rawCode) ? rawCode : activeTab;
   const activeCodeSnippet = avlSnippets[activeCodeContext];
 
   const handleInsert = () => {
@@ -150,6 +163,32 @@ function AVLVisualizer() {
       if (finalTree && finalTree.length > treeData.length) {
           setValInput(pickNextRandomValue(finalTree));
       }
+  };
+
+  const handleSearch = () => {
+      if (isAnimating) return;
+      const parsed = parseTreeInteger(valInput);
+      if (parsed === null) {
+          setStatusError(`Please enter a valid integer between ${MIN_AVL_VALUE} and ${MAX_AVL_VALUE}.`);
+          return;
+      }
+      runAnimation(generateAVLSearch(treeData, parsed));
+  };
+
+  const handleDelete = () => {
+      if (isAnimating) return;
+      const parsed = parseTreeInteger(valInput);
+      if (parsed === null) {
+          setStatusError(`Please enter a valid integer between ${MIN_AVL_VALUE} and ${MAX_AVL_VALUE}.`);
+          return;
+      }
+      runAnimation(generateAVLDelete(treeData, parsed));
+  };
+
+  const handleSubmit = () => {
+      if (activeTab === 'INSERT') handleInsert();
+      else if (activeTab === 'SEARCH') handleSearch();
+      else handleDelete();
   };
 
   return (
@@ -182,7 +221,9 @@ function AVLVisualizer() {
             {/* CONTROLS */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
                 <div className="flex bg-slate-950/50 border-b border-slate-800">
-                    <TabBtn name="Insert & Auto-Balance" isActive={activeTab === 'INSERT'} disabled={isAnimating} onClick={() => setActiveTab('INSERT')} />
+                    <TabBtn name="Insert" isActive={activeTab === 'INSERT'} disabled={isAnimating} onClick={() => handleTabChange('INSERT')} />
+                    <TabBtn name="Search" isActive={activeTab === 'SEARCH'} disabled={isAnimating} onClick={() => handleTabChange('SEARCH')} />
+                    <TabBtn name="Delete" isActive={activeTab === 'DELETE'} disabled={isAnimating} onClick={() => handleTabChange('DELETE')} />
                 </div>
                 <div className="p-6 bg-slate-900/50 flex flex-wrap items-center justify-center gap-4 min-h-[100px]">
                     <div className="flex items-center gap-3">
@@ -191,19 +232,28 @@ function AVLVisualizer() {
                             inputMode="numeric"
                             placeholder="-999..999"
                             value={valInput}
+                            disabled={isAnimating}
                             onChange={(e) => {
                                 setValInput(e.target.value);
                                 if (statusError) setStatusError(null);
                             }}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleInsert();
+                                if (e.key === 'Enter') handleSubmit();
                             }}
-                            className="bg-slate-950 border border-slate-700 rounded px-3 py-2 w-24 text-center text-white"
+                            className="bg-slate-950 border border-slate-700 rounded px-3 py-2 w-24 text-center text-white disabled:opacity-50"
                         />
-                        <button onClick={handleInsert} disabled={isAnimating} className="px-4 py-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Plus size={18}/> Insert</button>
+                        {activeTab === 'INSERT' && (
+                            <button type="button" onClick={handleInsert} disabled={isAnimating} className="px-4 py-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Plus size={18}/> Insert</button>
+                        )}
+                        {activeTab === 'SEARCH' && (
+                            <button type="button" onClick={handleSearch} disabled={isAnimating} className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Search size={18}/> Search</button>
+                        )}
+                        {activeTab === 'DELETE' && (
+                            <button type="button" onClick={handleDelete} disabled={isAnimating} className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Trash2 size={18}/> Delete</button>
+                        )}
                     </div>
                     <div className="h-8 w-px bg-slate-700 mx-4 hidden md:block"></div>
-                    <button onClick={reset} className="text-slate-500 hover:text-white text-sm">Reset</button>
+                    <button type="button" onClick={reset} className="text-slate-500 hover:text-white text-sm">Reset</button>
                 </div>
             </div>
         </div>
@@ -221,7 +271,7 @@ function AVLVisualizer() {
                             {activeCodeSnippet.split('\n').map((line, i) => {
                                 const stepContext = isAVLCodeContext(activeStep?.auxiliary?.code)
                                     ? activeStep.auxiliary.code
-                                    : 'INSERT';
+                                    : activeTab;
                                 const isActive =
                                     isAnimating &&
                                     activeStep?.codeLine === i + 1 &&

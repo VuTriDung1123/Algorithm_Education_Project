@@ -21,12 +21,25 @@ export const createSampleBinaryTree = (): TreeNodeData[] => {
     ];
 };
 
+export type BinaryTreeTraversalType = 'PRE' | 'IN' | 'POST' | 'LEVELORDER';
+
 export function* generateTreeTraversal(
     currentTree: TreeNodeData[],
-    type: 'PRE' | 'IN' | 'POST',
+    type: BinaryTreeTraversalType,
     startNodeId: string | undefined | null = '1'
 ): Generator<DSAnimationStep> {
-    if (!startNodeId) return;
+    if (!startNodeId) {
+        if (type === 'LEVELORDER') {
+            yield {
+                arrayState: [],
+                treeState: cloneTree(currentTree),
+                message: 'Tree is empty. Nothing to traverse.',
+                codeLine: 2,
+                auxiliary: { code: 'LEVELORDER', visited: [], result: [], queue: [] },
+            };
+        }
+        return;
+    }
 
     const tree = cloneTree(currentTree);
     for (const node of tree) {
@@ -34,6 +47,152 @@ export function* generateTreeTraversal(
     }
 
     const visited: (number | string)[] = [];
+
+    if (type === 'LEVELORDER') {
+        const nodeMap = new Map<string, TreeNodeData>();
+        for (const node of tree) {
+            nodeMap.set(node.id, node);
+        }
+
+        const rootNode = nodeMap.get(startNodeId);
+        if (!rootNode) {
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: 'Tree is empty. Nothing to traverse.',
+                codeLine: 2,
+                auxiliary: { code: 'LEVELORDER', visited: [], result: [], queue: [] },
+            };
+            return;
+        }
+
+        const queue: TreeNodeData[] = [];
+        const enqueued = new Set<string>();
+        const queueSnapshot = (): string[] =>
+            queue.map((n) => (n.value === null ? n.id : String(n.value)));
+
+        queue.push(rootNode);
+        enqueued.add(rootNode.id);
+        rootNode.state = 'SELECTED';
+
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Enqueued Root Node ${rootNode.value} into FIFO queue.`,
+            codeLine: 3,
+            auxiliary: {
+                code: 'LEVELORDER',
+                visited: [...visited],
+                result: visited.map(String),
+                queue: queueSnapshot(),
+            },
+        };
+
+        while (queue.length > 0) {
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Queue has ${queue.length} node${queue.length > 1 ? 's' : ''}. Dequeueing front node...`,
+                codeLine: 4,
+                auxiliary: {
+                    code: 'LEVELORDER',
+                    visited: [...visited],
+                    result: visited.map(String),
+                    queue: queueSnapshot(),
+                },
+            };
+
+            const current = queue.shift();
+            if (!current) break;
+
+            current.state = 'ACCESS';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Dequeued Node ${current.value} from front of queue.`,
+                codeLine: 5,
+                auxiliary: {
+                    code: 'LEVELORDER',
+                    visited: [...visited],
+                    result: visited.map(String),
+                    queue: queueSnapshot(),
+                },
+            };
+
+            current.state = 'FOUND';
+            if (current.value !== null) {
+                visited.push(current.value);
+            }
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Visited Node ${current.value}.`,
+                codeLine: 6,
+                auxiliary: {
+                    code: 'LEVELORDER',
+                    visited: [...visited],
+                    result: visited.map(String),
+                    queue: queueSnapshot(),
+                },
+            };
+
+            if (current.left) {
+                const leftChild = nodeMap.get(current.left);
+                if (leftChild && !enqueued.has(leftChild.id)) {
+                    queue.push(leftChild);
+                    enqueued.add(leftChild.id);
+                    leftChild.state = 'SELECTED';
+                    yield {
+                        arrayState: [],
+                        treeState: cloneTree(tree),
+                        message: `Enqueued left child Node ${leftChild.value} of Node ${current.value}.`,
+                        codeLine: 8,
+                        auxiliary: {
+                            code: 'LEVELORDER',
+                            visited: [...visited],
+                            result: visited.map(String),
+                            queue: queueSnapshot(),
+                        },
+                    };
+                }
+            }
+
+            if (current.right) {
+                const rightChild = nodeMap.get(current.right);
+                if (rightChild && !enqueued.has(rightChild.id)) {
+                    queue.push(rightChild);
+                    enqueued.add(rightChild.id);
+                    rightChild.state = 'SELECTED';
+                    yield {
+                        arrayState: [],
+                        treeState: cloneTree(tree),
+                        message: `Enqueued right child Node ${rightChild.value} of Node ${current.value}.`,
+                        codeLine: 10,
+                        auxiliary: {
+                            code: 'LEVELORDER',
+                            visited: [...visited],
+                            result: visited.map(String),
+                            queue: queueSnapshot(),
+                        },
+                    };
+                }
+            }
+        }
+
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Level-Order (BFS) Traversal Complete!',
+            auxiliary: {
+                code: 'LEVELORDER',
+                visited: [...visited],
+                result: visited.map(String),
+                queue: [],
+            },
+        };
+        return;
+    }
+
     const seen = new Set<string>();
 
     function* traverse(
@@ -145,7 +304,7 @@ export function* generatePreOrder(
 }
 
 export function* generateTraversal(
-    type: 'PRE' | 'IN' | 'POST'
+    type: BinaryTreeTraversalType
 ): Generator<DSAnimationStep> {
     yield* generateTreeTraversal(createSampleBinaryTree(), type, '1');
 }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, X, Code2, Activity, Plus, Minus } from "lucide-react";
+import { ArrowLeft, BookOpen, X, Code2, Activity, Plus, Minus, Eye } from "lucide-react";
 import Link from "next/link";
 import ArrayBlock from "@/components/Visualization/Array/ArrayBlock";
 import { ArrayNode, DSAnimationStep } from "@/lib/data-structures/types";
@@ -14,18 +14,22 @@ import {
   generateDequeInsertRear,
   generateDequeDeleteFront,
   generateDequeDeleteRear,
+  generateDequePeekFront,
+  generateDequePeekRear,
 } from "@/lib/data-structures/dequeLogic";
 import { dequeSnippets } from "@/lib/data-structures/dequeCode";
 
 const MAX_CAPACITY = 8;
 
-type DequeTab = 'INS_FRONT' | 'INS_REAR' | 'DEL_FRONT' | 'DEL_REAR';
+type DequeTab = 'INS_FRONT' | 'INS_REAR' | 'DEL_FRONT' | 'DEL_REAR' | 'PEEK_FRONT' | 'PEEK_REAR';
 
 const DEQUE_TAB_CODE: Record<DequeTab, string> = {
   INS_FRONT: dequeSnippets.INSERT_FRONT,
   INS_REAR: dequeSnippets.INSERT_REAR,
   DEL_FRONT: dequeSnippets.DELETE_FRONT,
   DEL_REAR: dequeSnippets.DELETE_REAR,
+  PEEK_FRONT: dequeSnippets.PEEK_FRONT,
+  PEEK_REAR: dequeSnippets.PEEK_REAR,
 };
 
 const parseValidInteger = (raw: string): number | null => {
@@ -40,10 +44,11 @@ const parseValidInteger = (raw: string): number | null => {
 
 const DequeTheory = () => (
   <div className="space-y-4 text-slate-300 text-sm">
-    <p><strong>Deque (Double Ended Queue)</strong> là hàng đợi hai đầu. Hỗ trợ thêm/xóa phần tử ở cả Front và Rear.</p>
+    <p><strong>Deque (Double Ended Queue)</strong> là hàng đợi hai đầu. Hỗ trợ thêm/xóa và xem phần tử ở cả Front và Rear.</p>
     <ul className="list-disc pl-5 mt-2 space-y-1">
       <li><strong>Insert Front / Rear:</strong> <span className="text-green-400">O(1)</span></li>
       <li><strong>Delete Front / Rear:</strong> <span className="text-green-400">O(1)</span></li>
+      <li><strong>Peek Front / Rear:</strong> <span className="text-green-400">O(1)</span> — Xem giá trị ở hai đầu mà không xóa phần tử.</li>
     </ul>
     <p className="mt-2 text-slate-400 italic">Thường cài đặt bằng Circular Array để tối ưu không gian bộ nhớ. Được dùng làm nền tảng cho nhiều cấu trúc dữ liệu khác, thuật toán lập lịch công việc (Work-Stealing Algorithm)...</p>
   </div>
@@ -64,7 +69,7 @@ const TabBtn = ({
     type="button"
     disabled={disabled}
     onClick={onClick}
-    className={`flex-1 px-4 py-3 font-bold text-sm transition-all border-b-2 ${
+    className={`flex-1 px-3 py-3 font-bold text-sm whitespace-nowrap transition-all border-b-2 ${
       isActive
         ? 'border-teal-500 text-teal-400 bg-slate-900/50'
         : 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-slate-900/20'
@@ -152,6 +157,7 @@ function DequeVisualizer() {
       ? timeline[currentStep].auxiliary.rear
       : rear;
   const currentMessage = inputError ?? timeline[currentStep]?.message ?? "Ready.";
+  const isEmptyAlert = !inputError && timeline[currentStep]?.auxiliary?.isEmpty === true;
 
   const handleTabChange = (tab: DequeTab) => {
     if (isAnimating) return;
@@ -192,6 +198,18 @@ function DequeVisualizer() {
     if (isAnimating) return;
     setActiveCode(dequeSnippets.DELETE_REAR);
     runAnimation(generateDequeDeleteRear(arrayData, front, rear, MAX_CAPACITY));
+  };
+
+  const handlePeekFront = () => {
+    if (isAnimating) return;
+    setActiveCode(dequeSnippets.PEEK_FRONT);
+    runAnimation(generateDequePeekFront(arrayData, front, rear));
+  };
+
+  const handlePeekRear = () => {
+    if (isAnimating) return;
+    setActiveCode(dequeSnippets.PEEK_REAR);
+    runAnimation(generateDequePeekRear(arrayData, front, rear));
   };
 
   return (
@@ -294,11 +312,32 @@ function DequeVisualizer() {
           {/* STATUS */}
           <div
             className={`bg-slate-900 border-l-4 ${
-              inputError ? 'border-red-500' : 'border-teal-500'
+              inputError
+                ? 'border-red-500'
+                : isEmptyAlert
+                  ? 'border-amber-500'
+                  : 'border-teal-500'
             } p-4 rounded-r-xl shadow-lg flex items-center gap-3`}
           >
-            <Activity size={18} className={inputError ? 'text-red-400' : 'text-teal-400'} />
-            <p className={`font-mono text-sm ${inputError ? 'text-red-300' : 'text-slate-200'}`}>
+            <Activity
+              size={18}
+              className={
+                inputError
+                  ? 'text-red-400'
+                  : isEmptyAlert
+                    ? 'text-amber-400'
+                    : 'text-teal-400'
+              }
+            />
+            <p
+              className={`font-mono text-sm ${
+                inputError
+                  ? 'text-red-300'
+                  : isEmptyAlert
+                    ? 'text-amber-200'
+                    : 'text-slate-200'
+              }`}
+            >
               {currentMessage}
             </p>
           </div>
@@ -310,6 +349,8 @@ function DequeVisualizer() {
               <TabBtn name="Insert Rear" isActive={activeTab === 'INS_REAR'} disabled={isAnimating} onClick={() => handleTabChange('INS_REAR')} />
               <TabBtn name="Delete Front" isActive={activeTab === 'DEL_FRONT'} disabled={isAnimating} onClick={() => handleTabChange('DEL_FRONT')} />
               <TabBtn name="Delete Rear" isActive={activeTab === 'DEL_REAR'} disabled={isAnimating} onClick={() => handleTabChange('DEL_REAR')} />
+              <TabBtn name="Peek Front" isActive={activeTab === 'PEEK_FRONT'} disabled={isAnimating} onClick={() => handleTabChange('PEEK_FRONT')} />
+              <TabBtn name="Peek Rear" isActive={activeTab === 'PEEK_REAR'} disabled={isAnimating} onClick={() => handleTabChange('PEEK_REAR')} />
             </div>
             <div className="p-6 bg-slate-900/50 flex flex-wrap items-center justify-center gap-4 min-h-[100px]">
               {activeTab === 'INS_FRONT' && (
@@ -386,6 +427,26 @@ function DequeVisualizer() {
                   className="px-6 py-2 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded font-bold flex items-center gap-2"
                 >
                   <Minus size={18} /> Delete Rear
+                </button>
+              )}
+              {activeTab === 'PEEK_FRONT' && (
+                <button
+                  type="button"
+                  onClick={handlePeekFront}
+                  disabled={isAnimating}
+                  className="px-6 py-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded font-bold flex items-center gap-2"
+                >
+                  <Eye size={18} /> Peek Front
+                </button>
+              )}
+              {activeTab === 'PEEK_REAR' && (
+                <button
+                  type="button"
+                  onClick={handlePeekRear}
+                  disabled={isAnimating}
+                  className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded font-bold flex items-center gap-2"
+                >
+                  <Eye size={18} /> Peek Rear
                 </button>
               )}
               <div className="h-8 w-px bg-slate-700 mx-4 hidden md:block"></div>

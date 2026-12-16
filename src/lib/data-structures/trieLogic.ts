@@ -499,3 +499,197 @@ export function* generateTrieStartsWith(
         message: `Prefix "${cleanPrefix}" exists in the Trie.`,
     };
 }
+
+export function* generateTrieDelete(
+    currentTree: TreeNodeData[],
+    word: string
+): Generator<DSAnimationStep> {
+    const tree = cloneTree(currentTree);
+    resetNodeStates(tree);
+
+    const cleanWord = word.trim().toLowerCase();
+    const chars = Array.from(cleanWord);
+
+    if (chars.length === 0) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Please enter a non-empty word to delete.',
+            auxiliary: { succeeded: false },
+        };
+        return;
+    }
+
+    if (chars.length > MAX_WORD_LENGTH) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Word exceeds maximum length of ${MAX_WORD_LENGTH} characters.`,
+            auxiliary: { succeeded: false },
+        };
+        return;
+    }
+
+    const nodeMap = buildNodeMap(tree);
+    const rootNode = nodeMap.get('root');
+
+    if (tree.length === 0 || !rootNode) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: 'Trie is empty. Nothing to delete.',
+            codeLine: 2,
+            auxiliary: { succeeded: false },
+        };
+        return;
+    }
+
+    rootNode.state = 'SELECTED';
+    const path: TreeNodeData[] = [rootNode];
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Starting delete for word "${cleanWord}" at root...`,
+        codeLine: 3,
+    };
+
+    let currentNode: TreeNodeData = rootNode;
+
+    for (const char of chars) {
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Checking character '${char}'...`,
+            codeLine: 5,
+        };
+
+        const foundChild = findChildByChar(currentNode, char, nodeMap);
+
+        if (foundChild) {
+            currentNode.state = 'DEFAULT';
+            currentNode = foundChild;
+            currentNode.state = 'SELECTED';
+            path.push(currentNode);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' found. Moving down to '${char}' and pushing to path.`,
+                codeLine: 7,
+            };
+        } else {
+            currentNode.state = 'DELETED';
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `'${char}' not found. Word "${cleanWord}" does not exist.`,
+                codeLine: 6,
+            };
+            resetNodeStates(tree);
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Delete failed: Word "${cleanWord}" not found in the Trie.`,
+                auxiliary: { succeeded: false },
+            };
+            return;
+        }
+    }
+
+    if (!currentNode.auxiliary?.isEnd) {
+        currentNode.state = 'DELETED';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Reached end of "${cleanWord}", but no EndOfWord marker. Word does not exist.`,
+            codeLine: 8,
+        };
+        resetNodeStates(tree);
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Delete failed: "${cleanWord}" is only a prefix, not a complete word.`,
+            auxiliary: { succeeded: false },
+        };
+        return;
+    }
+
+    currentNode.auxiliary = { ...currentNode.auxiliary, isEnd: false };
+    currentNode.state = 'SHIFTING';
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message: `Found "${cleanWord}". Unmarked EndOfWord on '${currentNode.value}'.`,
+        codeLine: 9,
+    };
+
+    let prunedCount = 0;
+
+    while (path.length > 1) {
+        const curr = path.pop();
+        const parent = path[path.length - 1];
+        if (!curr || !parent || curr.id === 'root') break;
+
+        resetNodeStates(tree);
+        curr.state = 'SELECTED';
+        const remainingChildren = (curr.children ?? []).filter(cid => nodeMap.has(cid));
+        curr.children = remainingChildren;
+
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Checking node '${curr.value}' for pruning...`,
+            codeLine: 11,
+        };
+
+        if (curr.auxiliary?.isEnd || remainingChildren.length > 0) {
+            curr.state = 'FOUND';
+            const reason = curr.auxiliary?.isEnd
+                ? 'marks the end of another word'
+                : `is shared by ${remainingChildren.length} child branch${remainingChildren.length > 1 ? 'es' : ''}`;
+            yield {
+                arrayState: [],
+                treeState: cloneTree(tree),
+                message: `Keeping node '${curr.value}' because it ${reason}. Stopping prune.`,
+                codeLine: 13,
+            };
+            break;
+        }
+
+        curr.state = 'DELETED';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Node '${curr.value}' has no children and is not EndOfWord. Pruning from '${parent.value}'...`,
+            codeLine: 14,
+        };
+
+        parent.children = (parent.children ?? []).filter(cid => cid !== curr.id);
+        const removeIdx = tree.findIndex(n => n.id === curr.id);
+        if (removeIdx !== -1) {
+            tree.splice(removeIdx, 1);
+        }
+        nodeMap.delete(curr.id);
+        prunedCount += 1;
+
+        recalculateTrie(tree, 'root');
+        parent.state = 'ACCESS';
+        yield {
+            arrayState: [],
+            treeState: cloneTree(tree),
+            message: `Pruned leaf node '${curr.value}' and recalculated Trie layout.`,
+            codeLine: 14,
+        };
+    }
+
+    resetNodeStates(tree);
+    yield {
+        arrayState: [],
+        treeState: cloneTree(tree),
+        message:
+            prunedCount > 0
+                ? `Deleted "${cleanWord}" and pruned ${prunedCount} unused node${prunedCount > 1 ? 's' : ''}.`
+                : `Deleted "${cleanWord}" (shared prefix nodes preserved).`,
+        codeLine: 15,
+        auxiliary: { succeeded: true },
+    };
+}

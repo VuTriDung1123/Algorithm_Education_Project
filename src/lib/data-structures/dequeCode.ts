@@ -47,5 +47,17 @@ export const dequeSnippets = {
     rear = MAX - 1
   else:
     rear = rear - 1
-  return value`
+  return value`,
+
+    PEEK_FRONT: `function peekFront():
+  if isEmpty():
+    print "Deque is Empty"
+    return null
+  return deque[front]`,
+
+    PEEK_REAR: `function peekRear():
+  if isEmpty():
+    print "Deque is Empty"
+    return null
+  return deque[rear]`
 };

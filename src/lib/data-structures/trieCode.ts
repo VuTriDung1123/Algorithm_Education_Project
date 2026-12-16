@@ -23,5 +23,21 @@ export const trieSnippets = {
     if char not in node.children:
       return false
     node = node.children[char]
+  return true`,
+
+    DELETE: `function delete(word):
+  if root is null: return false
+  node = root, path = [root]
+  for char in word:
+    if char not in node.children:
+      return false
+    node = node.children[char]; path.push(node)
+  if not node.isEndOfWord: return false
+  node.isEndOfWord = false
+  while path.length > 1:
+    curr = path.pop(), parent = path.top()
+    if curr.isEndOfWord or curr.children not empty:
+      break
+    delete parent.children[curr.char]
   return true`
 };

@@ -1,4 +1,10 @@
-export type MaxHeapCodeKey = 'INSERT' | 'HEAPIFY_UP' | 'EXTRACT_MAX' | 'HEAPIFY_DOWN';
+export type MaxHeapCodeKey =
+    | 'INSERT'
+    | 'HEAPIFY_UP'
+    | 'EXTRACT_MAX'
+    | 'HEAPIFY_DOWN'
+    | 'PEEK'
+    | 'BUILD_HEAP';
 
 export const maxHeapSnippets: Record<MaxHeapCodeKey, string> = {
     INSERT: `function insert(value):
@@ -39,5 +45,17 @@ export const maxHeapSnippets: Record<MaxHeapCodeKey, string> = {
     if largest == index:
       break
     swap(heap[index], heap[largest])
-    index = largest`
+    index = largest`,
+
+    PEEK: `function peek():
+  if size <= 0:
+    return null
+  return heap[0]`,
+
+    BUILD_HEAP: `function buildMaxHeap(values):
+  heap = [...values]
+  size = values.length
+  for i = Math.floor(size / 2) - 1 down to 0:
+    heapifyDown(i)
+  return heap`,
 };

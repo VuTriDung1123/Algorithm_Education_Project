@@ -1,4 +1,10 @@
-export type HeapCodeKey = 'INSERT' | 'HEAPIFY_UP' | 'EXTRACT_MIN' | 'HEAPIFY_DOWN';
+export type HeapCodeKey =
+    | 'INSERT'
+    | 'HEAPIFY_UP'
+    | 'EXTRACT_MIN'
+    | 'HEAPIFY_DOWN'
+    | 'PEEK'
+    | 'BUILD_HEAP';
 
 export const heapSnippets: Record<HeapCodeKey, string> = {
     INSERT: `function insert(value):
@@ -39,5 +45,17 @@ export const heapSnippets: Record<HeapCodeKey, string> = {
     if smallest == index:
       break
     swap(heap[index], heap[smallest])
-    index = smallest`
+    index = smallest`,
+
+    PEEK: `function peek():
+  if size <= 0:
+    return null
+  return heap[0]`,
+
+    BUILD_HEAP: `function buildMinHeap(values):
+  heap = [...values]
+  size = values.length
+  for i = Math.floor(size / 2) - 1 down to 0:
+    heapifyDown(i)
+  return heap`,
 };

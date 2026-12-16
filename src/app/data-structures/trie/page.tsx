@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, X, Code2, Activity, Plus, Search, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpen, X, Code2, Activity, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import TreeView from "@/components/Visualization/Tree/TreeView";
 import { TreeNodeData, DSAnimationStep } from "@/lib/data-structures/types";
@@ -11,17 +11,19 @@ import {
     generateTrieInsert,
     generateTrieSearch,
     generateTrieStartsWith,
+    generateTrieDelete,
 } from "@/lib/data-structures/trieLogic";
 import { trieSnippets } from "@/lib/data-structures/trieCode";
 
-type TrieTab = 'INSERT' | 'SEARCH' | 'STARTS_WITH';
+type TrieTab = 'INSERT' | 'SEARCH' | 'STARTS_WITH' | 'DELETE';
 
 const TrieTheory = () => (
   <div className="space-y-4 text-slate-300 text-sm">
     <p><strong>Trie (Prefix Tree)</strong> là cấu trúc dữ liệu dạng cây đặc biệt dùng để lưu trữ tập hợp các chuỗi (strings). Mỗi node đại diện cho một ký tự.</p>
     <ul className="list-disc pl-5 mt-2 space-y-1">
-        <li><strong>Truy xuất siêu tốc:</strong> Insert, Search và StartsWith cực nhanh với độ phức tạp <span className="text-amber-400">O(L)</span>, với L là độ dài của chuỗi. Không phụ thuộc vào số lượng chuỗi trong Trie.</li>
+        <li><strong>Truy xuất siêu tốc:</strong> Insert, Search, StartsWith và Delete cực nhanh với độ phức tạp <span className="text-amber-400">O(L)</span>, với L là độ dài của chuỗi. Không phụ thuộc vào số lượng chuỗi trong Trie.</li>
         <li><strong>Tính chất:</strong> Gốc (root) rỗng. Đường đi từ gốc đến một node được đánh dấu <code>isEndOfWord</code> sẽ tạo thành 1 chuỗi có nghĩa.</li>
+        <li><strong>Xóa &amp; Cắt tỉa (Delete):</strong> Bỏ đánh dấu <code>isEndOfWord</code> và xóa ngược các node lá thừa từ dưới lên, đồng thời giữ nguyên tiền tố chung với các từ khác.</li>
     </ul>
     <p className="mt-2 text-slate-400 italic">Ứng dụng thực tế: Autocomplete (Gợi ý từ khóa), Kiểm tra chính tả (Spell checker), Định tuyến IP...</p>
   </div>
@@ -139,10 +141,21 @@ function TrieVisualizer() {
       runAnimation(generateTrieStartsWith(treeData, trimmedInput));
   };
 
+  const handleDelete = () => {
+      if (isAnimating || !trimmedInput) return;
+      setActiveCode(trieSnippets.DELETE);
+      const steps = runAnimation(generateTrieDelete(treeData, trimmedInput));
+      const lastStep = steps[steps.length - 1];
+      if (lastStep?.auxiliary?.succeeded === true) {
+          setValInput("");
+      }
+  };
+
   const handleSubmit = () => {
       if (activeTab === 'INSERT') handleInsert();
       else if (activeTab === 'SEARCH') handleSearch();
-      else handleStartsWith();
+      else if (activeTab === 'STARTS_WITH') handleStartsWith();
+      else handleDelete();
   };
 
   return (
@@ -174,10 +187,11 @@ function TrieVisualizer() {
 
             {/* CONTROLS */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                <div className="flex bg-slate-950/50 border-b border-slate-800">
+                <div className="flex flex-wrap bg-slate-950/50 border-b border-slate-800">
                     <TabBtn name="Insert" isActive={activeTab === 'INSERT'} disabled={isAnimating} onClick={() => handleTabChange('INSERT')} />
                     <TabBtn name="Search" isActive={activeTab === 'SEARCH'} disabled={isAnimating} onClick={() => handleTabChange('SEARCH')} />
                     <TabBtn name="StartsWith" isActive={activeTab === 'STARTS_WITH'} disabled={isAnimating} onClick={() => handleTabChange('STARTS_WITH')} />
+                    <TabBtn name="Delete" isActive={activeTab === 'DELETE'} disabled={isAnimating} onClick={() => handleTabChange('DELETE')} />
                 </div>
                 <div className="p-6 bg-slate-900/50 flex flex-wrap items-center justify-center gap-4 min-h-[100px]">
                     <div className="flex items-center gap-3">
@@ -201,6 +215,9 @@ function TrieVisualizer() {
                         )}
                         {activeTab === 'STARTS_WITH' && (
                             <button onClick={handleStartsWith} disabled={isAnimating || !trimmedInput} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Sparkles size={18}/> StartsWith</button>
+                        )}
+                        {activeTab === 'DELETE' && (
+                            <button onClick={handleDelete} disabled={isAnimating || !trimmedInput} className="px-5 py-2 bg-red-600 hover:bg-red-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Trash2 size={18}/> Delete</button>
                         )}
                     </div>
                     <div className="h-8 w-px bg-slate-700 mx-4 hidden md:block"></div>

@@ -9,7 +9,7 @@ import { TreeNodeData, DSAnimationStep } from "@/lib/data-structures/types";
 import { createSampleBinaryTree, generateTraversal } from "@/lib/data-structures/binaryTreeLogic";
 import { btSnippets } from "@/lib/data-structures/binaryTreeCode";
 
-type BTTab = 'PRE_ORDER' | 'IN_ORDER' | 'POST_ORDER';
+type BTTab = 'PRE_ORDER' | 'IN_ORDER' | 'POST_ORDER' | 'LEVELORDER';
 
 const BTTheory = () => (
   <div className="space-y-4 text-slate-300 text-sm">
@@ -18,8 +18,9 @@ const BTTheory = () => (
         <li><strong>Pre-order (Tiền tự):</strong> Root ➔ Left ➔ Right</li>
         <li><strong>In-order (Trung tự):</strong> Left ➔ Root ➔ Right</li>
         <li><strong>Post-order (Hậu tự):</strong> Left ➔ Right ➔ Root</li>
+        <li><strong>Level-order (BFS - Theo tầng):</strong> Duyệt từng tầng từ trên xuống dưới, từ trái sang phải dùng hàng đợi (Queue - FIFO).</li>
     </ul>
-    <p className="mt-2 text-slate-400 italic">Duyệt cây là kỹ thuật đệ quy quan trọng nhất khi làm việc với cấu trúc dữ liệu dạng cây.</p>
+    <p className="mt-2 text-slate-400 italic">Duyệt cây theo chiều sâu (DFS: Pre/In/Post-order) thường dùng đệ quy, trong khi duyệt theo tầng (BFS: Level-order) dùng vòng lặp với Queue.</p>
   </div>
 );
 
@@ -58,6 +59,7 @@ export default function BinaryTreePage() {
 function BinaryTreeVisualizer() {
   const [treeData, setTreeData] = useState<TreeNodeData[]>(() => createSampleBinaryTree());
   const [visited, setVisited] = useState<(number | string)[]>([]);
+  const [queue, setQueue] = useState<string[]>([]);
 
   const [timeline, setTimeline] = useState<DSAnimationStep[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
@@ -70,6 +72,7 @@ function BinaryTreeVisualizer() {
   const reset = useCallback(() => {
       setTreeData(createSampleBinaryTree());
       setVisited([]);
+      setQueue([]);
       setTimeline([]);
       setCurrentStep(0);
       setIsAnimating(false);
@@ -102,6 +105,11 @@ function BinaryTreeVisualizer() {
             if (Array.isArray(lastStep?.auxiliary?.visited)) {
                 setVisited(lastStep.auxiliary.visited);
             }
+            if (Array.isArray(lastStep?.auxiliary?.queue)) {
+                setQueue(lastStep.auxiliary.queue);
+            } else {
+                setQueue([]);
+            }
         }, 500);
         return () => clearTimeout(timeoutId);
     }
@@ -114,6 +122,10 @@ function BinaryTreeVisualizer() {
       timeline.length > 0 ? (timeline[currentStep]?.message ?? "Ready.") : "Ready.";
   const stepVisited = activeStep?.auxiliary?.visited;
   const currentVisited = Array.isArray(stepVisited) ? stepVisited : visited;
+  const stepQueue = activeStep?.auxiliary?.queue;
+  const currentQueue = Array.isArray(stepQueue) ? stepQueue : queue;
+  const isLevelOrderView =
+      activeTab === 'LEVELORDER' || activeStep?.auxiliary?.code === 'LEVELORDER';
 
   const handleRun = () => {
       if (isAnimating) return;
@@ -123,9 +135,12 @@ function BinaryTreeVisualizer() {
       } else if (activeTab === 'IN_ORDER') {
           setActiveCode(btSnippets.IN_ORDER);
           runAnimation(generateTraversal('IN'));
-      } else {
+      } else if (activeTab === 'POST_ORDER') {
           setActiveCode(btSnippets.POST_ORDER);
           runAnimation(generateTraversal('POST'));
+      } else {
+          setActiveCode(btSnippets.LEVELORDER);
+          runAnimation(generateTraversal('LEVELORDER'));
       }
   };
 
@@ -140,7 +155,7 @@ function BinaryTreeVisualizer() {
       </div>
 
       <h1 className="text-3xl font-extrabold mb-2 bg-linear-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">Binary Tree Traversal</h1>
-      <p className="text-slate-500 mb-6 text-sm">Duyệt cây nhị phân (Pre-order, In-order, Post-order)</p>
+      <p className="text-slate-500 mb-6 text-sm">Duyệt cây nhị phân (Pre-order, In-order, Post-order, Level-order BFS)</p>
 
       <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -148,6 +163,48 @@ function BinaryTreeVisualizer() {
         <div className="lg:col-span-2 flex flex-col gap-6">
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 relative overflow-hidden flex flex-col items-center shadow-xl">
                 <TreeView nodes={currentMainTree} containerHeight={300} />
+
+                {/* Live BFS Queue Strip */}
+                {isLevelOrderView && (
+                    <div className="w-full mt-4 p-4 bg-slate-950 rounded-lg border border-amber-500/30">
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs text-amber-400 uppercase tracking-wider font-semibold">
+                                BFS Queue (FIFO)
+                            </span>
+                            <span className="text-[11px] font-mono text-slate-500">
+                                Front ➔ Rear ({currentQueue.length})
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap min-h-[34px]">
+                            <AnimatePresence mode="popLayout">
+                                {currentQueue.map((val, idx) => (
+                                    <motion.div
+                                        layout
+                                        initial={{ scale: 0.7, opacity: 0 }}
+                                        animate={{ scale: 1, opacity: 1 }}
+                                        exit={{ scale: 0.7, opacity: 0 }}
+                                        key={`${val}-${idx}`}
+                                        className={`px-3 h-8 rounded-md border flex items-center justify-center font-mono font-bold text-sm shadow ${
+                                            idx === 0
+                                                ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                                                : 'bg-slate-800 border-slate-700 text-slate-200'
+                                        }`}
+                                    >
+                                        <span>{val}</span>
+                                        {idx === 0 && (
+                                            <span className="ml-1.5 text-[10px] uppercase tracking-wider text-amber-400">
+                                                front
+                                            </span>
+                                        )}
+                                    </motion.div>
+                                ))}
+                            </AnimatePresence>
+                            {currentQueue.length === 0 && (
+                                <span className="text-slate-600 italic text-sm font-mono">Queue is empty</span>
+                            )}
+                        </div>
+                    </div>
+                )}
 
                 {/* Result Bar */}
                 <div className="w-full mt-4 p-4 bg-slate-950 rounded-lg border border-slate-800">
@@ -171,10 +228,11 @@ function BinaryTreeVisualizer() {
 
             {/* CONTROLS */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                <div className="flex bg-slate-950/50 border-b border-slate-800">
+                <div className="flex flex-wrap bg-slate-950/50 border-b border-slate-800">
                     <TabBtn name="Pre-order" isActive={activeTab === 'PRE_ORDER'} disabled={isAnimating} onClick={() => handleTabChange('PRE_ORDER')} />
                     <TabBtn name="In-order" isActive={activeTab === 'IN_ORDER'} disabled={isAnimating} onClick={() => handleTabChange('IN_ORDER')} />
                     <TabBtn name="Post-order" isActive={activeTab === 'POST_ORDER'} disabled={isAnimating} onClick={() => handleTabChange('POST_ORDER')} />
+                    <TabBtn name="Level-Order (BFS)" isActive={activeTab === 'LEVELORDER'} disabled={isAnimating} onClick={() => handleTabChange('LEVELORDER')} />
                 </div>
                 <div className="p-6 bg-slate-900/50 flex flex-wrap items-center justify-center gap-4 min-h-[100px]">
                     <button onClick={handleRun} disabled={isAnimating} className="px-6 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded font-bold flex items-center gap-2 disabled:opacity-50"><Play size={18}/> Start Traversal</button>

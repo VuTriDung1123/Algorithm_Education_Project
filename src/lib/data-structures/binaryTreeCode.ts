@@ -15,5 +15,16 @@ export const btSnippets = {
   if node is null: return
   postOrder(node.left)
   postOrder(node.right)
-  print node.value`
+  print node.value`,
+
+    LEVELORDER: `function levelOrder(root):
+  if root is null: return
+  queue = [root]
+  while queue is not empty:
+    node = queue.dequeue()
+    print node.value
+    if node.left is not null:
+      queue.enqueue(node.left)
+    if node.right is not null:
+      queue.enqueue(node.right)`
 };
