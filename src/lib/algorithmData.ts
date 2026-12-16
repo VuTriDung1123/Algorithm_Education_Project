@@ -167,11 +167,11 @@ export const algorithmCategories: AlgorithmCategory[] = [
     icon: Zap,
     color: "text-[#e2a76f]",
     items: [
-      { title: "Activity Selection", description: "Chọn nhiều hoạt động nhất.", href: "/greedy/activity", tags: ["Interval", "Coming Soon"], isReady: false },
-      { title: "Fractional Knapsack", description: "Cái túi phân số (lấy 1 phần).", href: "/greedy/fractional-knapsack", tags: ["Classic", "Coming Soon"], isReady: false },
-      { title: "Huffman Coding", description: "Nén dữ liệu không mất tin.", href: "/greedy/huffman", tags: ["Compression", "Coming Soon"], isReady: false },
-      { title: "Job Scheduling", description: "Lên lịch công việc.", href: "/greedy/job-scheduling", tags: ["Scheduling", "Coming Soon"], isReady: false },
-      { title: "Interval Scheduling", description: "Lên lịch khoảng.", href: "/greedy/interval", tags: ["Interval", "Coming Soon"], isReady: false },
+      { title: "Activity Selection", description: "Chọn nhiều hoạt động nhất.", href: "/greedy/activity", tags: ["Interval"], isReady: true },
+      { title: "Fractional Knapsack", description: "Cái túi phân số (lấy 1 phần).", href: "/greedy/fractional-knapsack", tags: ["Classic"], isReady: true },
+      { title: "Huffman Coding", description: "Nén dữ liệu không mất tin.", href: "/greedy/huffman", tags: ["Compression"], isReady: true },
+      { title: "Job Scheduling", description: "Lên lịch công việc.", href: "/greedy/job-scheduling", tags: ["Scheduling"], isReady: true },
+      { title: "Interval Scheduling", description: "Lên lịch khoảng (Phân phòng tối thiểu).", href: "/greedy/interval", tags: ["Interval"], isReady: true },
     ],
   },
 
@@ -187,8 +187,8 @@ export const algorithmCategories: AlgorithmCategory[] = [
       { title: "Merge Sort", description: "Đã có trong phần Sorting.", href: "/sorting/merge", tags: ["Sort"], isReady: true },
       { title: "Quick Sort", description: "Đã có trong phần Sorting.", href: "/sorting/quick", tags: ["Sort"], isReady: true },
       { title: "Binary Search", description: "Đã có trong phần Searching.", href: "/search/binary", tags: ["Search"], isReady: true },
-      { title: "Strassen Matrix", description: "Nhân ma trận nhanh.", href: "/dc/strassen", tags: ["Math", "Coming Soon"], isReady: false },
-      { title: "Karatsuba", description: "Nhân số lớn nhanh.", href: "/dc/karatsuba", tags: ["Math", "Coming Soon"], isReady: false },
+      { title: "Strassen Matrix", description: "Nhân ma trận nhanh.", href: "/dc/strassen", tags: ["Math", "Matrix"], isReady: true },
+      { title: "Karatsuba", description: "Nhân số lớn nhanh.", href: "/dc/karatsuba", tags: ["Math", "BigInt"], isReady: true },
     ],
   },
 
