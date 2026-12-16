@@ -320,8 +320,13 @@ export default function GraphView({ graph, containerHeight = 400 }: GraphViewPro
                     {computedEdges.map(({ edge, pathD, labelX, labelY }) => {
                         const style = getEdgeStyle(edge.state, uid);
                         const markerEnd = edge.isDirected ? `url(#${style.markerId})` : undefined;
-                        const weightStr = edge.weight !== undefined ? String(edge.weight) : "";
-                        const pillWidth = Math.max(24, weightStr.length * 8 + 10);
+                        const weightStr =
+                            typeof edge.auxiliary?.label === "string"
+                                ? edge.auxiliary.label
+                                : edge.weight !== undefined
+                                    ? String(edge.weight)
+                                    : "";
+                        const pillWidth = Math.max(24, weightStr.length * 7.5 + 12);
 
                         return (
                             <motion.g
@@ -343,7 +348,7 @@ export default function GraphView({ graph, containerHeight = 400 }: GraphViewPro
                                     strokeDasharray={style.strokeDasharray}
                                     markerEnd={markerEnd}
                                 />
-                                {edge.weight !== undefined && (
+                                {weightStr.length > 0 && (
                                     <motion.g
                                         initial={{ x: labelX, y: labelY }}
                                         animate={{ x: labelX, y: labelY }}

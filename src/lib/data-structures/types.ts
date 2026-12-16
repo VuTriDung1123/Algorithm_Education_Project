@@ -62,6 +62,9 @@ export interface TreeNodeData {
 export interface GraphNodeAuxiliary {
   dist?: number | string;
   rank?: number;
+  badge?: string;
+  subLabel?: string;
+  sccIndex?: number;
   [key: string]: unknown;
 }
 
