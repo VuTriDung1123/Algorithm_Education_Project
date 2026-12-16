@@ -39,6 +39,10 @@ export interface TreeNodeAuxiliary {
   height?: number;
   balanceFactor?: number;
   isEnd?: boolean;
+  rbColor?: 'RED' | 'BLACK';
+  priority?: number;
+  range?: string;
+  edgeLabel?: string;
   [key: string]: unknown;
 }
 
